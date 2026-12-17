@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "authelia",
-    "generation": 40,
-    "creationTimestamp": "2026-08-30T13:15:08Z",
-    "labels": {},
-    "annotations": {}
+    "name": "authelia"
   },
   "spec": {
     "annotations": [
@@ -1229,7 +1225,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "CPU"
+                      "options": "cpu"
                     },
                     "properties": [
                       {
@@ -1559,8 +1555,10 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(increase(authelia_request{code=~\"5..\"}[$__interval]))\nor vector(0)",
-                        "format": "time_series"
+                        "expr": "sum(increase(authelia_request{code=~\"5..\"}[$__range]))\nor vector(0)",
+                        "format": "time_series",
+                        "instant": true,
+                        "range": false
                       },
                       "labels": {
                         "grafana.app/export-label": "prometheus-1",
@@ -1573,9 +1571,7 @@
                 }
               ],
               "transformations": [],
-              "queryOptions": {
-                "interval": "5m"
-              }
+              "queryOptions": {}
             }
           },
           "vizConfig": {
@@ -1585,7 +1581,7 @@
             "spec": {
               "options": {
                 "colorMode": "value",
-                "graphMode": "area",
+                "graphMode": "none",
                 "justifyMode": "auto",
                 "orientation": "auto",
                 "percentChangeColorMode": "standard",
@@ -1994,7 +1990,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(increase(authelia_authn{success=\"true\"}[$__interval]))\nor vector(0)",
+                        "expr": "sum(sum_over_time(clamp_min(authelia_authn{success=\"true\"} - authelia_authn{success=\"true\"} offset 1m, 0)[$__interval:1m]))\nor vector(0)",
                         "format": "time_series"
                       },
                       "labels": {
@@ -2079,7 +2075,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(increase(authelia_authz{code=\"200\"}[$__interval]))\nor vector(0)",
+                        "expr": "sum(sum_over_time(clamp_min(authelia_authz{code=\"200\"} - authelia_authz{code=\"200\"} offset 1m, 0)[$__interval:1m]))\nor vector(0)",
                         "format": "time_series"
                       },
                       "labels": {
@@ -2164,7 +2160,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(increase(authelia_authz{code=~\"30[23]|401\"}[$__interval]))\nor vector(0)",
+                        "expr": "sum(sum_over_time(clamp_min(authelia_authz{code=~\"30[23]|401\"} - authelia_authz{code=~\"30[23]|401\"} offset 1m, 0)[$__interval:1m]))\nor vector(0)",
                         "format": "time_series"
                       },
                       "labels": {

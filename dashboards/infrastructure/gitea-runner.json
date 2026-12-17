@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "gitea-runner",
-    "generation": 55,
-    "creationTimestamp": "2026-09-17T02:37:36Z",
-    "labels": {},
-    "annotations": {}
+    "name": "gitea-runner"
   },
   "spec": {
     "annotations": [

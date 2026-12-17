@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "apt-squid",
-    "generation": 20,
-    "creationTimestamp": "2026-09-04T00:45:13Z",
-    "labels": {},
-    "annotations": {}
+    "name": "apt-squid"
   },
   "spec": {
     "annotations": [
@@ -2702,7 +2698,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-24h",

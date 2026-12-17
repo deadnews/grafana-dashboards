@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "sudo",
-    "generation": 24,
-    "creationTimestamp": "2026-09-11T12:20:07Z",
-    "labels": {},
-    "annotations": {}
+    "name": "sudo"
   },
   "spec": {
     "annotations": [
@@ -3634,7 +3630,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-7d",

@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "mdadm",
-    "generation": 6,
-    "creationTimestamp": "2026-07-04T04:45:56Z",
-    "labels": {},
-    "annotations": {}
+    "name": "mdadm"
   },
   "spec": {
     "annotations": [
@@ -1182,7 +1178,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-24h",

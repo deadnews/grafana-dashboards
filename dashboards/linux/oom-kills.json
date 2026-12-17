@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "oom-kills",
-    "generation": 21,
-    "creationTimestamp": "2026-07-04T02:38:40Z",
-    "labels": {},
-    "annotations": {}
+    "name": "oom-kills"
   },
   "spec": {
     "annotations": [
@@ -689,7 +685,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-7d",

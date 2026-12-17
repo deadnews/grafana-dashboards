@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "postgres",
-    "generation": 17,
-    "creationTimestamp": "2026-09-10T16:45:15Z",
-    "labels": {},
-    "annotations": {}
+    "name": "postgres"
   },
   "spec": {
     "annotations": [

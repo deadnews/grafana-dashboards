@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "apt",
-    "generation": 51,
-    "creationTimestamp": "2026-08-03T19:33:37Z",
-    "labels": {},
-    "annotations": {}
+    "name": "apt"
   },
   "spec": {
     "annotations": [
@@ -2394,7 +2390,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-7d",

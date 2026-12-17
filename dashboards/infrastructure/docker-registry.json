@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "docker-registry",
-    "generation": 66,
-    "creationTimestamp": "2026-08-31T12:44:10Z",
-    "labels": {},
-    "annotations": {}
+    "name": "docker-registry"
   },
   "spec": {
     "annotations": [

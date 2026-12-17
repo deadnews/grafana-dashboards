@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "traefik",
-    "generation": 64,
-    "creationTimestamp": "2026-09-08T19:30:37Z",
-    "labels": {},
-    "annotations": {}
+    "name": "traefik"
   },
   "spec": {
     "annotations": [
@@ -650,7 +646,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "In"
+                      "options": "in"
                     },
                     "properties": [
                       {
@@ -665,7 +661,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Out"
+                      "options": "out"
                     },
                     "properties": [
                       {
@@ -2130,7 +2126,7 @@
                   "spec": {
                     "filter": {
                       "id": "byRefId",
-                      "options": "A|B|C|H|D|E|I|J"
+                      "options": "A|B|C|H|D|E|I|J|K"
                     },
                     "options": {
                       "exclude": {

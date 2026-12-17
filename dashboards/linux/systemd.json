@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "systemd",
-    "generation": 29,
-    "creationTimestamp": "2026-09-09T03:13:06Z",
-    "labels": {},
-    "annotations": {}
+    "name": "systemd"
   },
   "spec": {
     "annotations": [
@@ -2406,10 +2402,11 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum(increase(node_systemd_service_restart_total{instance=~\"$hostname\"}[$__interval])) or vector(0)",
+                        "expr": "sum(increase(node_systemd_service_restart_total{instance=~\"$hostname\"}[$__range])) or vector(0)",
                         "format": "time_series",
                         "legendFormat": "",
-                        "range": true
+                        "range": false,
+                        "instant": true
                       },
                       "labels": {
                         "grafana.app/export-label": "prometheus-1",
@@ -2422,9 +2419,7 @@
                 }
               ],
               "transformations": [],
-              "queryOptions": {
-                "interval": "10m"
-              }
+              "queryOptions": {}
             }
           },
           "vizConfig": {
@@ -2434,7 +2429,7 @@
             "spec": {
               "options": {
                 "colorMode": "value",
-                "graphMode": "area",
+                "graphMode": "none",
                 "justifyMode": "auto",
                 "orientation": "auto",
                 "percentChangeColorMode": "standard",
@@ -2896,7 +2891,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-24h",

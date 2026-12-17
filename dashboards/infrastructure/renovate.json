@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "renovate",
-    "generation": 42,
-    "creationTimestamp": "2026-09-27T23:48:16Z",
-    "labels": {},
-    "annotations": {}
+    "name": "renovate"
   },
   "spec": {
     "annotations": [

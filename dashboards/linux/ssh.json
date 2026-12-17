@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "ssh",
-    "generation": 42,
-    "creationTimestamp": "2026-09-14T05:24:12Z",
-    "labels": {},
-    "annotations": {}
+    "name": "ssh"
   },
   "spec": {
     "annotations": [
@@ -3512,7 +3508,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-7d",

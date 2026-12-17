@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "gitea",
-    "generation": 100,
-    "creationTimestamp": "2026-08-31T15:28:15Z",
-    "labels": {},
-    "annotations": {}
+    "name": "gitea"
   },
   "spec": {
     "annotations": [

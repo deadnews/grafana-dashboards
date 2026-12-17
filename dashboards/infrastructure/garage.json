@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "garage",
-    "generation": 55,
-    "creationTimestamp": "2026-08-29T12:39:18Z",
-    "labels": {},
-    "annotations": {}
+    "name": "garage"
   },
   "spec": {
     "annotations": [
@@ -1554,7 +1550,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(increase(block_bytes_read{job=\"prometheus.scrape.garage\", host=~\"$hostname\"}[$__interval]))",
+                        "expr": "sum(sum_over_time(clamp_min(block_bytes_read{job=\"prometheus.scrape.garage\", host=~\"$hostname\"} - block_bytes_read{job=\"prometheus.scrape.garage\", host=~\"$hostname\"} offset 1m, 0)[$__interval:1m]))",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "",
@@ -2257,7 +2253,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(increase(block_bytes_written{job=\"prometheus.scrape.garage\", host=~\"$hostname\"}[$__interval]))",
+                        "expr": "sum(sum_over_time(clamp_min(block_bytes_written{job=\"prometheus.scrape.garage\", host=~\"$hostname\"} - block_bytes_written{job=\"prometheus.scrape.garage\", host=~\"$hostname\"} offset 1m, 0)[$__interval:1m]))",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "",
@@ -2368,7 +2364,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2453,7 +2449,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2538,7 +2534,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2623,7 +2619,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2733,7 +2729,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "annotations": {
@@ -2896,7 +2892,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "annotations": {
@@ -3041,7 +3037,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "annotations": {
@@ -3186,7 +3182,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.2.2",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "annotations": {
@@ -3509,7 +3505,6 @@
               "fieldConfig": {
                 "defaults": {
                   "unit": "short",
-                  "decimals": 0,
                   "min": 0,
                   "thresholds": {
                     "mode": "absolute",
@@ -3561,8 +3556,8 @@
                 "overrides": [
                   {
                     "matcher": {
-                      "id": "byName",
-                      "options": "loki-key"
+                      "id": "byRegexp",
+                      "options": "/^loki-key/"
                     },
                     "properties": [
                       {
@@ -3576,8 +3571,8 @@
                   },
                   {
                     "matcher": {
-                      "id": "byName",
-                      "options": "mimir-key"
+                      "id": "byRegexp",
+                      "options": "/^mimir-key/"
                     },
                     "properties": [
                       {
@@ -3591,8 +3586,8 @@
                   },
                   {
                     "matcher": {
-                      "id": "byName",
-                      "options": "volkeep-key"
+                      "id": "byRegexp",
+                      "options": "/^volkeep-key/"
                     },
                     "properties": [
                       {
@@ -3606,8 +3601,8 @@
                   },
                   {
                     "matcher": {
-                      "id": "byName",
-                      "options": "gitea-key"
+                      "id": "byRegexp",
+                      "options": "/^gitea-key/"
                     },
                     "properties": [
                       {
@@ -4275,6 +4270,7 @@
                   "color": {
                     "mode": "palette-classic"
                   },
+                  "noValue": "No warnings or errors",
                   "custom": {
                     "axisBorderShow": false,
                     "axisCenteredZero": false,
@@ -5642,6 +5638,263 @@
           }
         }
       },
+      "panel-49": {
+        "kind": "Panel",
+        "spec": {
+          "id": 49,
+          "title": "Stalled time",
+          "description": "Share of time garage processes waited on a resource, from the kernel's pressure counters for its container.\n- `I/O some` — at least one process waited on disk\n- `I/O full` — every process did: the store made no progress\n- `CPU`, `Memory` — at least one process waited",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "sum(rate(container_pressure_io_waiting_seconds_total{name=\"garage\", host=~\"$hostname\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "I/O some",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "sum(rate(container_pressure_io_stalled_seconds_total{name=\"garage\", host=~\"$hostname\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "I/O full",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "sum(rate(container_pressure_cpu_waiting_seconds_total{name=\"garage\", host=~\"$hostname\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "CPU",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "C",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "sum(rate(container_pressure_memory_waiting_seconds_total{name=\"garage\", host=~\"$hostname\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "Memory",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "D",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "5m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "transparent"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "I/O some"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "blue",
+                          "mode": "fixed"
+                        }
+                      },
+                      {
+                        "id": "custom.fillOpacity",
+                        "value": 20
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "I/O full"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "orange",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "purple",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Memory"
+                    },
+                    "properties": [
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "text",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
       "panel-5": {
         "kind": "Panel",
         "spec": {
@@ -5727,6 +5980,151 @@
                   },
                   "color": {
                     "mode": "thresholds"
+                  }
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-50": {
+        "kind": "Panel",
+        "spec": {
+          "id": 50,
+          "title": "Dirty page cache",
+          "description": "Page cache garage has written that the disk has not taken yet. Growth means writes outpace the disk.\n- `dirty` — waiting to be written\n- `writeback` — being flushed",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "sum(max_over_time(container_memory_file_dirty_bytes{name=\"garage\", host=~\"$hostname\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "dirty",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "sum(max_over_time(container_memory_file_writeback_bytes{name=\"garage\", host=~\"$hostname\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "legendFormat": "writeback",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {
+                "interval": "5m"
+              }
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.2",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": [],
+                  "displayMode": "list",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "bytes",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "transparent"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": true,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
                   }
                 },
                 "overrides": []
@@ -5833,8 +6231,8 @@
         "kind": "Panel",
         "spec": {
           "id": 7,
-          "title": "S3 requests and errors",
-          "description": "The request line counts every request, the errored ones included.",
+          "title": "S3 requests by operation",
+          "description": "Every request, errored ones included.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -5848,10 +6246,10 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "sum(rate(api_s3_request_duration_count{job=\"prometheus.scrape.garage\", host=~\"$hostname\"}[$__rate_interval]))",
+                        "expr": "sum by (api_endpoint) (rate(api_s3_request_duration_count{job=\"prometheus.scrape.garage\", host=~\"$hostname\"}[$__rate_interval]))",
                         "format": "time_series",
                         "instant": false,
-                        "legendFormat": "Requests",
+                        "legendFormat": "{{api_endpoint}}",
                         "range": true
                       },
                       "labels": {
@@ -5860,52 +6258,6 @@
                       }
                     },
                     "refId": "A",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(rate(api_s3_error_counter{job=\"prometheus.scrape.garage\", host=~\"$hostname\", status_code=~\"4..\"}[$__rate_interval])) > 0",
-                        "format": "time_series",
-                        "instant": false,
-                        "legendFormat": "4xx",
-                        "range": true
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "prometheus-1",
-                        "grafana.app/export-datasource-name": "Mimir Linux"
-                      }
-                    },
-                    "refId": "B",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "expr": "sum(rate(api_s3_error_counter{job=\"prometheus.scrape.garage\", host=~\"$hostname\", status_code=~\"5..\"}[$__rate_interval])) > 0",
-                        "format": "time_series",
-                        "instant": false,
-                        "legendFormat": "5xx",
-                        "range": true
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "prometheus-1",
-                        "grafana.app/export-datasource-name": "Mimir Linux"
-                      }
-                    },
-                    "refId": "C",
                     "hidden": false
                   }
                 }
@@ -5935,7 +6287,7 @@
                   "showLegend": true
                 },
                 "tooltip": {
-                  "hideZeros": false,
+                  "hideZeros": true,
                   "mode": "multi",
                   "sort": "desc"
                 }
@@ -5965,7 +6317,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 0,
+                    "fillOpacity": 60,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -5974,7 +6326,7 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "linear",
-                    "lineWidth": 1,
+                    "lineWidth": 0,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -5984,7 +6336,7 @@
                     "spanNulls": true,
                     "stacking": {
                       "group": "A",
-                      "mode": "none"
+                      "mode": "normal"
                     },
                     "thresholdsStyle": {
                       "mode": "off"
@@ -5995,7 +6347,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Requests"
+                      "options": "ListObjectsV2"
                     },
                     "properties": [
                       {
@@ -6010,13 +6362,13 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "4xx"
+                      "options": "GetObject"
                     },
                     "properties": [
                       {
                         "id": "color",
                         "value": {
-                          "fixedColor": "orange",
+                          "fixedColor": "super-light-blue",
                           "mode": "fixed"
                         }
                       }
@@ -6025,13 +6377,13 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "5xx"
+                      "options": "PutObject"
                     },
                     "properties": [
                       {
                         "id": "color",
                         "value": {
-                          "fixedColor": "red",
+                          "fixedColor": "purple",
                           "mode": "fixed"
                         }
                       }
@@ -6903,7 +7255,7 @@
                       "spec": {
                         "x": 0,
                         "y": 4,
-                        "width": 12,
+                        "width": 8,
                         "height": 10,
                         "element": {
                           "kind": "ElementReference",
@@ -6914,9 +7266,9 @@
                     {
                       "kind": "GridLayoutItem",
                       "spec": {
-                        "x": 12,
+                        "x": 8,
                         "y": 4,
-                        "width": 12,
+                        "width": 8,
                         "height": 10,
                         "element": {
                           "kind": "ElementReference",
@@ -6927,9 +7279,22 @@
                     {
                       "kind": "GridLayoutItem",
                       "spec": {
+                        "x": 16,
+                        "y": 4,
+                        "width": 8,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-49"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
                         "x": 0,
                         "y": 14,
-                        "width": 12,
+                        "width": 8,
                         "height": 10,
                         "element": {
                           "kind": "ElementReference",
@@ -6940,13 +7305,26 @@
                     {
                       "kind": "GridLayoutItem",
                       "spec": {
-                        "x": 12,
+                        "x": 8,
                         "y": 14,
-                        "width": 12,
+                        "width": 8,
                         "height": 10,
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-37"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 16,
+                        "y": 14,
+                        "width": 8,
+                        "height": 10,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-50"
                         }
                       }
                     }

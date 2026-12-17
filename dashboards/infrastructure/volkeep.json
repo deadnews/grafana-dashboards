@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "volkeep",
-    "generation": 124,
-    "creationTimestamp": "2026-07-15T09:17:31Z",
-    "labels": {},
-    "annotations": {}
+    "name": "volkeep"
   },
   "spec": {
     "annotations": [
@@ -76,7 +72,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -640,7 +636,7 @@
                       "spec": {
                         "direction": "backward",
                         "editorMode": "code",
-                        "expr": "{syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"} |~ `msg=\"Backup (finished|failed|completed)` | logfmt | volume=~`$volume` | keep hostname, volume, duration_ms, exit, msg, bytes_processed, data_added, stopped, exec, snapshot_id",
+                        "expr": "{syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"} |~ `msg=\"Backup (finished|failed|completed)` | logfmt | volume=~`.*$volume.*` | keep hostname, volume, duration_ms, exit, msg, bytes_processed, data_added, stopped, exec, snapshot_id",
                         "maxLines": 2000,
                         "queryType": "range"
                       },
@@ -787,7 +783,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "table",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "cellHeight": "sm",
@@ -1097,13 +1093,17 @@
                         "value": [
                           {
                             "options": {
-                              "-1": {
-                                "index": 7,
-                                "text": "aborted (-1)"
-                              },
                               "1": {
                                 "index": 0,
                                 "text": "error (1)"
+                              },
+                              "2": {
+                                "index": 1,
+                                "text": "runtime (2)"
+                              },
+                              "3": {
+                                "index": 2,
+                                "text": "partial (3)"
                               },
                               "10": {
                                 "index": 3,
@@ -1121,13 +1121,9 @@
                                 "index": 6,
                                 "text": "interrupted (130)"
                               },
-                              "2": {
-                                "index": 1,
-                                "text": "runtime (2)"
-                              },
-                              "3": {
-                                "index": 2,
-                                "text": "partial (3)"
+                              "-1": {
+                                "index": 7,
+                                "text": "aborted (-1)"
                               }
                             },
                             "type": "value"
@@ -1265,7 +1261,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -1330,7 +1326,7 @@
                       "spec": {
                         "direction": "backward",
                         "editorMode": "code",
-                        "expr": "max by (hostname, volume) (max_over_time({syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"} |= `msg=\"Backup finished\"` | logfmt | volume=~`$volume` | unwrap bytes_processed [$__interval]))",
+                        "expr": "max by (hostname, volume) (max_over_time({syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"} |= `msg=\"Backup finished\"` | logfmt | volume=~`.*$volume.*` | unwrap bytes_processed [$__interval]))",
                         "legendFormat": "{{volume}} · {{hostname}}",
                         "queryType": "range"
                       },
@@ -1582,7 +1578,7 @@
                       "spec": {
                         "direction": "backward",
                         "editorMode": "code",
-                        "expr": "avg by (hostname, volume) (avg_over_time({syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"} |= `msg=\"Backup finished\"` | logfmt | volume=~`$volume` | unwrap duration_ms [$__interval]))",
+                        "expr": "avg by (hostname, volume) (avg_over_time({syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"} |= `msg=\"Backup finished\"` | logfmt | volume=~`.*$volume.*` | unwrap duration_ms [$__interval]))",
                         "legendFormat": "{{volume}} · {{hostname}}",
                         "queryType": "range"
                       },
@@ -1856,7 +1852,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2703,7 +2699,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2788,7 +2784,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2883,7 +2879,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2973,7 +2969,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -3063,7 +3059,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.1",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -3664,7 +3660,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["docker"],
+    "tags": ["docker", "backup"],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-2d",
@@ -3726,41 +3722,18 @@
         }
       },
       {
-        "kind": "QueryVariable",
+        "kind": "TextVariable",
         "spec": {
           "name": "volume",
           "current": {
             "text": "",
             "value": ""
           },
+          "query": "",
           "label": "Volume",
           "hide": "dontHide",
-          "refresh": "onTimeRangeChanged",
           "skipUrlSync": false,
-          "query": {
-            "kind": "DataQuery",
-            "group": "loki",
-            "version": "v0",
-            "spec": {
-              "label": "volume",
-              "refId": "LokiVariableQueryEditor-VariableQuery",
-              "stream": "{syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"}",
-              "type": 1
-            },
-            "labels": {
-              "grafana.app/export-label": "loki-1",
-              "grafana.app/export-datasource-name": "Loki Linux"
-            }
-          },
-          "regex": "",
-          "regexApplyTo": "value",
-          "sort": "alphabeticalAsc",
-          "definition": "label_values({syslog_id=\"docker/volkeep\", hostname=~\"$hostname\"},volume)",
-          "options": [],
-          "multi": true,
-          "includeAll": true,
-          "allValue": ".*",
-          "allowCustomValue": true
+          "description": "Matched as a regex substring of the volume name, e.g. `gitea` or `_pgdump`."
         }
       },
       {

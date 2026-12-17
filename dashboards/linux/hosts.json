@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "hosts",
-    "generation": 77,
-    "creationTimestamp": "2026-10-04T17:50:35Z",
-    "labels": {},
-    "annotations": {}
+    "name": "hosts"
   },
   "spec": {
     "annotations": [
@@ -1040,7 +1036,6 @@
                       "include": {
                         "names": [
                           "Hostname",
-                          "IP",
                           "Uptime",
                           "Health",
                           "Memory",
@@ -1068,7 +1063,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "table",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "cellHeight": "sm",
@@ -1439,22 +1434,6 @@
                       {
                         "id": "decimals",
                         "value": 0
-                      }
-                    ]
-                  },
-                  {
-                    "matcher": {
-                      "id": "byName",
-                      "options": "IP"
-                    },
-                    "properties": [
-                      {
-                        "id": "custom.width",
-                        "value": 111
-                      },
-                      {
-                        "id": "custom.align",
-                        "value": "left"
                       }
                     ]
                   },
@@ -1850,7 +1829,7 @@
         "spec": {
           "id": 2104,
           "title": "",
-          "description": "Hottest sensor per host, as a share of its own critical threshold.\n- `Mean` close to `Peak`: the host runs hot all the time, not only under load\n- 100 %: the critical point, where CPUs throttle; orange from 90 %\n- Hosts without sensors, such as VMs, are not listed",
+          "description": "Hottest sensor per host, as a share of its own critical threshold.\n- `Mean` close to `Peak`: the host runs hot all the time, not only under load\n- `Throttled`: share of 5-minute steps in which a CPU throttled for heat\n- Physical hosts only",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1927,6 +1906,30 @@
                     "refId": "M",
                     "hidden": false
                   }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "avg_over_time((sum by (instance) (increase(node_cpu_core_throttles_total{job=\"integrations/unix\"}[5m])) > bool 0)[$__range:5m])",
+                        "format": "table",
+                        "instant": true,
+                        "legendFormat": "",
+                        "range": false
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "R",
+                    "hidden": false
+                  }
                 }
               ],
               "transformations": [
@@ -1936,7 +1939,7 @@
                   "spec": {
                     "filter": {
                       "id": "byRefId",
-                      "options": "T|M"
+                      "options": "T|M|R"
                     },
                     "options": {
                       "exclude": {
@@ -1976,8 +1979,9 @@
                         "Time": true
                       },
                       "indexByName": {
-                        "Trend #TT": 3,
+                        "Trend #TT": 4,
                         "Value #M": 2,
+                        "Value #R": 3,
                         "Value #T": 1,
                         "instance": 0
                       },
@@ -1985,6 +1989,7 @@
                         "Trend #TT": "Temperature trend",
                         "Value": "Peak",
                         "Value #M": "Mean",
+                        "Value #R": "Throttled",
                         "Value #T": "Peak",
                         "instance": "Host"
                       }
@@ -1997,7 +2002,13 @@
                   "spec": {
                     "options": {
                       "include": {
-                        "names": ["Host", "Peak", "Mean", "Temperature trend"]
+                        "names": [
+                          "Host",
+                          "Peak",
+                          "Mean",
+                          "Throttled",
+                          "Temperature trend"
+                        ]
                       }
                     }
                   }
@@ -2011,7 +2022,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "table",
-            "version": "13.2.3",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "cellHeight": "sm",
@@ -2021,7 +2032,8 @@
                     "desc": true,
                     "displayName": "Peak"
                   }
-                ]
+                ],
+                "zebraStriping": false
               },
               "fieldConfig": {
                 "defaults": {
@@ -2195,6 +2207,70 @@
                       {
                         "id": "custom.width",
                         "value": 65
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Throttled"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percentunit"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "options": {
+                              "from": 1e-9,
+                              "result": {
+                                "index": 0,
+                                "text": "<1%"
+                              },
+                              "to": 0.005
+                            },
+                            "type": "range"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "thresholds",
+                        "value": {
+                          "mode": "absolute",
+                          "steps": [
+                            {
+                              "color": "text",
+                              "value": 0
+                            },
+                            {
+                              "color": "red",
+                              "value": 0.5
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "thresholds"
+                        }
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 85
                       }
                     ]
                   }
@@ -2458,7 +2534,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "table",
-            "version": "13.2.3",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "cellHeight": "sm",
@@ -2468,7 +2544,8 @@
                     "desc": true,
                     "displayName": "Use%"
                   }
-                ]
+                ],
+                "zebraStriping": false
               },
               "fieldConfig": {
                 "defaults": {
@@ -4435,7 +4512,7 @@
         "spec": {
           "id": 2113,
           "title": "Clock",
-          "description": "Hosts whose clock drifted or lost sync.\n- Out of sync: offset above 50 ms and not shrinking, or the kernel reporting no sync with a maximum error of 16 s\n- `Out of sync`: total time in that state; listed from 10 minutes\n- `Offset`: the largest offset in the range",
+          "description": "Hosts whose clock drifted or lost sync.\n- Out of sync: offset above 50 ms and not shrinking, chrony's estimated error above 50 ms, or no kernel sync with the maximum error at its 16 s cap\n- `Out of sync`: total time in that state; listed from 10 minutes\n- `Error`: the largest offset, or chrony's estimated error, while synced; `-` if never synced in the range",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4450,7 +4527,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance) (max_over_time(abs(node_timex_offset_seconds{job=\"integrations/unix\"})[$__range:])) and on (instance) (count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16)))[$__range:1m]) * 60 >= 600)",
+                        "expr": "max by (instance) (max_over_time(((abs(node_timex_offset_seconds{job=\"integrations/unix\"}) + node_timex_estimated_error_seconds{job=\"integrations/unix\"}) unless on (instance) (node_timex_sync_status{job=\"integrations/unix\"} == 0))[$__range:])) and on (instance) (count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16) or node_timex_estimated_error_seconds{job=\"integrations/unix\"} > 0.05))[$__range:1m]) * 60 >= 600)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "",
@@ -4474,7 +4551,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16)))[$__range:1m]) * 60 and on (instance) (count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16)))[$__range:1m]) * 60 >= 600)",
+                        "expr": "count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16) or node_timex_estimated_error_seconds{job=\"integrations/unix\"} > 0.05))[$__range:1m]) * 60 and on (instance) (count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16) or node_timex_estimated_error_seconds{job=\"integrations/unix\"} > 0.05))[$__range:1m]) * 60 >= 600)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "",
@@ -4498,7 +4575,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance) (max_over_time(abs(node_timex_offset_seconds{job=\"integrations/unix\"})[$__interval:])) and on (instance) (count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16)))[$__range:1m] @ end()) * 60 >= 600)",
+                        "expr": "max by (instance) (max_over_time(((abs(node_timex_offset_seconds{job=\"integrations/unix\"}) + node_timex_estimated_error_seconds{job=\"integrations/unix\"}) unless on (instance) (node_timex_sync_status{job=\"integrations/unix\"} == 0))[$__interval:])) and on (instance) (count_over_time((count by (instance) ((node_timex_offset_seconds{job=\"integrations/unix\"} > 0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) >= 0) or (node_timex_offset_seconds{job=\"integrations/unix\"} < -0.05 and deriv(node_timex_offset_seconds{job=\"integrations/unix\"}[5m]) <= 0) or (node_timex_sync_status{job=\"integrations/unix\"} == 0 and node_timex_maxerror_seconds{job=\"integrations/unix\"} >= 16) or node_timex_estimated_error_seconds{job=\"integrations/unix\"} > 0.05))[$__range:1m] @ end()) * 60 >= 600)",
                         "format": "time_series",
                         "instant": false,
                         "legendFormat": "",
@@ -4567,8 +4644,8 @@
                         "instance": 0
                       },
                       "renameByName": {
-                        "Trend #KT": "Offset trend",
-                        "Value #K": "Offset",
+                        "Trend #KT": "Error trend",
+                        "Value #K": "Error",
                         "Value #U": "Out of sync",
                         "instance": "Host"
                       }
@@ -4581,12 +4658,7 @@
                   "spec": {
                     "options": {
                       "include": {
-                        "names": [
-                          "Host",
-                          "Offset",
-                          "Out of sync",
-                          "Offset trend"
-                        ]
+                        "names": ["Host", "Error", "Out of sync", "Error trend"]
                       }
                     }
                   }
@@ -4667,7 +4739,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Offset"
+                      "options": "Error"
                     },
                     "properties": [
                       {
@@ -4681,6 +4753,10 @@
                       {
                         "id": "custom.width",
                         "value": 70
+                      },
+                      {
+                        "id": "noValue",
+                        "value": "-"
                       }
                     ]
                   },
@@ -4707,7 +4783,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Offset trend"
+                      "options": "Error trend"
                     },
                     "properties": [
                       {
@@ -4821,7 +4897,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance, model_name) (node_cpu_info{job=\"integrations/unix\"})",
+                        "expr": "max by (instance, model_name) (label_replace(label_replace(label_replace(node_cpu_info{job=\"integrations/unix\"}, \"model_name\", \"$1$3\", \"model_name\", \"(.*)\\\\((R|r|TM|tm)\\\\)(.*)\"), \"model_name\", \"$1$3\", \"model_name\", \"(.*)\\\\((R|r|TM|tm)\\\\)(.*)\"), \"model_name\", \"$1$3\", \"model_name\", \"(.*)\\\\((R|r|TM|tm)\\\\)(.*)\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -16398,7 +16474,7 @@
         "spec": {
           "id": 6168,
           "title": "Time Synchronized Status",
-          "description": "`Sync status`: 1 while the kernel considers the clock synchronised.\n- `Frequency Adjustment`: rate correction applied to the clock",
+          "description": "Whether the kernel counts the clock as synchronized.\n- `Unsynchronized` shows about 9 hours after the last correction, sooner if the time service declares it\n- Under chrony without `rtcsync` in its config, it stays `Unsynchronized` even when synced",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -16416,7 +16492,7 @@
                         "expr": "node_timex_sync_status{instance=\"$hostname\"}",
                         "format": "time_series",
                         "interval": "",
-                        "legendFormat": "Sync status (1 = ok)",
+                        "legendFormat": "Clock",
                         "range": true,
                         "step": 240
                       },
@@ -16428,81 +16504,6 @@
                     "refId": "A",
                     "hidden": false
                   }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "node_timex_frequency_adjustment_ratio{instance=\"$hostname\"}",
-                        "format": "time_series",
-                        "interval": "",
-                        "legendFormat": "Frequency Adjustment",
-                        "range": true,
-                        "step": 240
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "prometheus-1",
-                        "grafana.app/export-datasource-name": "Mimir Linux"
-                      }
-                    },
-                    "refId": "B",
-                    "hidden": false
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "node_timex_tick_seconds{instance=\"$hostname\"}",
-                        "format": "time_series",
-                        "interval": "",
-                        "legendFormat": "Tick Interval",
-                        "range": true,
-                        "step": 240
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "prometheus-1",
-                        "grafana.app/export-datasource-name": "Mimir Linux"
-                      }
-                    },
-                    "refId": "C",
-                    "hidden": true
-                  }
-                },
-                {
-                  "kind": "PanelQuery",
-                  "spec": {
-                    "query": {
-                      "kind": "DataQuery",
-                      "group": "prometheus",
-                      "version": "v0",
-                      "spec": {
-                        "editorMode": "code",
-                        "expr": "node_timex_tai_offset_seconds{instance=\"$hostname\"}",
-                        "format": "time_series",
-                        "interval": "",
-                        "legendFormat": "TAI Offset",
-                        "range": true,
-                        "step": 240
-                      },
-                      "labels": {
-                        "grafana.app/export-label": "prometheus-1",
-                        "grafana.app/export-datasource-name": "Mimir Linux"
-                      }
-                    },
-                    "refId": "D",
-                    "hidden": true
-                  }
                 }
               ],
               "transformations": [],
@@ -16511,25 +16512,44 @@
           },
           "vizConfig": {
             "kind": "VizConfig",
-            "group": "timeseries",
+            "group": "state-timeline",
             "version": "13.2.3",
             "spec": {
               "options": {
+                "alignValue": "center",
                 "legend": {
-                  "calcs": ["min", "mean", "max"],
-                  "displayMode": "table",
+                  "displayMode": "list",
                   "placement": "bottom",
-                  "showLegend": true
+                  "showLegend": false
                 },
+                "mergeValues": true,
+                "rowHeight": 0.9,
+                "showValue": "auto",
                 "tooltip": {
                   "hideZeros": false,
-                  "mode": "multi",
-                  "sort": "desc"
+                  "mode": "single",
+                  "sort": "none"
                 }
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "short",
+                  "mappings": [
+                    {
+                      "type": "value",
+                      "options": {
+                        "0": {
+                          "text": "Unsynchronized",
+                          "color": "dark-red",
+                          "index": 0
+                        },
+                        "1": {
+                          "text": "Synchronized",
+                          "color": "dark-green",
+                          "index": 1
+                        }
+                      }
+                    }
+                  ],
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -16540,45 +16560,35 @@
                     ]
                   },
                   "color": {
-                    "mode": "palette-classic"
+                    "mode": "fixed",
+                    "fixedColor": "green"
                   },
                   "custom": {
-                    "axisBorderShow": false,
-                    "axisCenteredZero": false,
-                    "axisColorMode": "text",
-                    "axisLabel": "",
-                    "axisPlacement": "auto",
-                    "axisSoftMin": 0,
-                    "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 20,
-                    "gradientMode": "none",
+                    "fillOpacity": 70,
                     "hideFrom": {
                       "legend": false,
                       "tooltip": false,
                       "viz": false
                     },
                     "insertNulls": false,
-                    "lineInterpolation": "linear",
-                    "lineWidth": 1,
-                    "pointSize": 5,
-                    "scaleDistribution": {
-                      "type": "linear"
-                    },
-                    "showPoints": "auto",
-                    "showValues": false,
-                    "spanNulls": false,
-                    "stacking": {
-                      "group": "A",
-                      "mode": "none"
-                    },
-                    "thresholdsStyle": {
-                      "mode": "off"
-                    }
+                    "lineWidth": 0,
+                    "spanNulls": false
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byType",
+                      "options": "number"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "hidden"
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -18478,7 +18488,7 @@
         "spec": {
           "id": 6260,
           "title": "Time Synchronized Drift",
-          "description": "Clock offset from the NTP reference, and the kernel's error bounds.\n- Errors on the right axis: the maximum error climbs to seconds between syncs",
+          "description": "Clock offset from the NTP reference, and the kernel's error bounds.\n- Errors on the right axis: the maximum error climbs to seconds between syncs\n- `Offset` stays 0 under chrony: read `Estimated error` there, which timesyncd does not report",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -18493,7 +18503,7 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "node_timex_estimated_error_seconds{instance=\"$hostname\"}",
+                        "expr": "node_timex_estimated_error_seconds{instance=\"$hostname\"} > 0",
                         "format": "time_series",
                         "interval": "",
                         "legendFormat": "Estimated error",
@@ -19136,12 +19146,37 @@
         "spec": {
           "id": 6291,
           "title": "Time PLL Adjust",
-          "description": "NTP phase-locked loop time constant.\n- Lower: faster correction, less stability",
+          "description": "How the kernel steers the clock's rate.\n- `Frequency correction`: the clock's own rate error, compensated; 10 ppm is about 0.9 s a day\n- The correction stays applied while unsynchronized: the clock then drifts by what remains of the error\n- `PLL Time Constant`, right axis: lower corrects faster but less stably; meaningless under chrony",
           "links": [],
           "data": {
             "kind": "QueryGroup",
             "spec": {
               "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "((node_timex_tick_seconds{instance=\"$hostname\"} / 0.01) * node_timex_frequency_adjustment_ratio{instance=\"$hostname\"} - 1) * 1e6",
+                        "format": "time_series",
+                        "interval": "",
+                        "legendFormat": "Frequency correction",
+                        "range": true,
+                        "step": 240
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "B",
+                    "hidden": false
+                  }
+                },
                 {
                   "kind": "PanelQuery",
                   "spec": {
@@ -19194,7 +19229,8 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "short",
+                  "unit": "ppm",
+                  "decimals": 1,
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -19216,7 +19252,7 @@
                     "barAlignment": 0,
                     "barWidthFactor": 0.6,
                     "drawStyle": "line",
-                    "fillOpacity": 20,
+                    "fillOpacity": 0,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -19242,7 +19278,28 @@
                     }
                   }
                 },
-                "overrides": []
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "PLL Time Constant"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "none"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.axisPlacement",
+                        "value": "right"
+                      }
+                    ]
+                  }
+                ]
               }
             }
           }
@@ -19882,8 +19939,8 @@
         "kind": "Panel",
         "spec": {
           "id": 6300,
-          "title": "Cooling Device Utilization",
-          "description": "Throttling relative to each device type's maximum state; only nonzero values are drawn.\n- `Processor`, `intel_powerclamp`, `TCC Offset`: CPU throttling, not fans\n- PCIe link-speed devices are left out",
+          "title": "CPU Throttling",
+          "description": "Times a core reached its temperature limit and throttled, summed per socket.\n- A throttle of any length counts once\n- Physical hosts only",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -19898,12 +19955,11 @@
                       "version": "v0",
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (type) (100 * node_cooling_device_cur_state{instance=\"$hostname\", type!~\"PCIe_Port_Link_Speed.*\"} / (node_cooling_device_max_state{instance=\"$hostname\"} > 0)) > 0",
+                        "expr": "sum by (package) (increase(node_cpu_core_throttles_total{instance=\"$hostname\"}[$__interval])) > 0",
                         "format": "time_series",
-                        "interval": "",
-                        "legendFormat": "{{type}}",
-                        "range": true,
-                        "step": 240
+                        "instant": false,
+                        "legendFormat": "Socket {{package}}",
+                        "range": true
                       },
                       "labels": {
                         "grafana.app/export-label": "prometheus-1",
@@ -19916,7 +19972,9 @@
                 }
               ],
               "transformations": [],
-              "queryOptions": {}
+              "queryOptions": {
+                "interval": "5m"
+              }
             }
           },
           "vizConfig": {
@@ -19941,8 +19999,9 @@
               },
               "fieldConfig": {
                 "defaults": {
-                  "unit": "percent",
+                  "unit": "short",
                   "decimals": 0,
+                  "min": 0,
                   "thresholds": {
                     "mode": "absolute",
                     "steps": [
@@ -19963,9 +20022,9 @@
                     "axisLabel": "",
                     "axisPlacement": "auto",
                     "barAlignment": 0,
-                    "barWidthFactor": 0.6,
-                    "drawStyle": "line",
-                    "fillOpacity": 20,
+                    "barWidthFactor": 0.8,
+                    "drawStyle": "bars",
+                    "fillOpacity": 80,
                     "gradientMode": "none",
                     "hideFrom": {
                       "legend": false,
@@ -19974,7 +20033,7 @@
                     },
                     "insertNulls": false,
                     "lineInterpolation": "linear",
-                    "lineWidth": 1,
+                    "lineWidth": 0,
                     "pointSize": 5,
                     "scaleDistribution": {
                       "type": "linear"
@@ -19984,34 +20043,14 @@
                     "spanNulls": false,
                     "stacking": {
                       "group": "A",
-                      "mode": "none"
+                      "mode": "normal"
                     },
                     "thresholdsStyle": {
                       "mode": "off"
                     }
                   }
                 },
-                "overrides": [
-                  {
-                    "matcher": {
-                      "id": "byRegexp",
-                      "options": "/.*Max.*/"
-                    },
-                    "properties": [
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "#EF843C",
-                          "mode": "fixed"
-                        }
-                      },
-                      {
-                        "id": "custom.fillOpacity",
-                        "value": 0
-                      }
-                    ]
-                  }
-                ]
+                "overrides": []
               }
             }
           }
@@ -23269,7 +23308,7 @@
                                 "spec": {
                                   "x": 0,
                                   "y": 0,
-                                  "width": 8,
+                                  "width": 9,
                                   "height": 23,
                                   "element": {
                                     "kind": "ElementReference",
@@ -23280,9 +23319,9 @@
                               {
                                 "kind": "GridLayoutItem",
                                 "spec": {
-                                  "x": 8,
+                                  "x": 9,
                                   "y": 0,
-                                  "width": 16,
+                                  "width": 15,
                                   "height": 23,
                                   "element": {
                                     "kind": "ElementReference",
@@ -24867,7 +24906,7 @@
         "type": "link",
         "icon": "dashboard",
         "tooltip": "",
-        "url": "/d/cadvisor/cadvisor?var-hostname=${hostname}",
+        "url": "/d/cadvisor/cadvisor?var-hostname=${hostname}&var-Filters=",
         "tags": [],
         "asDropdown": false,
         "targetBlank": false,
@@ -24889,7 +24928,7 @@
     ],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-24h",

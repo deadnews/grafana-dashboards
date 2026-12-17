@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "cadvisor",
-    "generation": 129,
-    "creationTimestamp": "2026-03-24T22:48:03Z",
-    "labels": {},
-    "annotations": {}
+    "name": "cadvisor"
   },
   "spec": {
     "annotations": [
@@ -31,7 +27,7 @@
       }
     ],
     "cursorSync": "Crosshair",
-    "description": "Per-container CPU, memory, network and disk.",
+    "description": "Docker containers: resources, pressure, health and image versions.",
     "editable": true,
     "elements": {
       "panel-14": {
@@ -39,7 +35,7 @@
         "spec": {
           "id": 14,
           "title": "Memory cached",
-          "description": "File data the kernel holds for the container. Reclaimable under memory pressure, so a high value is not itself a shortage.",
+          "description": "Page cache charged to the container.\n- Reclaimable under pressure: a high value is not a shortage.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -365,7 +361,7 @@
         "spec": {
           "id": 17,
           "title": "",
-          "description": "One row per container.\n- `CPU %` and `Memory` are averaged over the range; every other column is the latest sample.\n- `Memory` is anonymous memory, while `Memory Limit` is enforced against the larger working set: a container can be killed with `Memory` reading low.\n- `Restarts` counts in-place restarts and recreations.",
+          "description": "`CPU %` and `Memory` are averages over the range; `Limit Peak` and `Restarts` cover the range; the rest is the latest sample.\n- Trend columns scale per row: compare shapes, not heights. `Memory Trend` draws the peak of each step.\n- `Memory` is anonymous memory. `Limit Peak` is its highest value against the limit: at 100% the container is OOM-killed.\n- `Health` reads `Unhealthy` while a container is still starting.\n- `Restarts` counts in-place restarts and recreations.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -538,9 +534,114 @@
                     "refId": "G",
                     "hidden": false
                   }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (name, host) (max_over_time(container_memory_rss{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\",  name=~\"$container\", name=~\".+\"}[${__range}])) / max by (name, host) (container_spec_memory_limit_bytes{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\",  name=~\"$container\", name=~\".+\"} > 0)",
+                        "format": "table",
+                        "instant": true,
+                        "interval": "",
+                        "legendFormat": "{{name}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "H",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "sum by (name, host) (rate(container_cpu_usage_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\",  name=~\"$container\", name=~\".+\"}[$__interval])) * 100",
+                        "format": "time_series",
+                        "instant": false,
+                        "interval": "",
+                        "legendFormat": "",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "J",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (name, host) (max_over_time(container_memory_rss{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\",  name=~\"$container\", name=~\".+\"}[$__interval]))",
+                        "format": "time_series",
+                        "instant": false,
+                        "interval": "",
+                        "legendFormat": "",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "K",
+                    "hidden": false
+                  }
                 }
               ],
               "transformations": [
+                {
+                  "kind": "Transformation",
+                  "group": "merge",
+                  "spec": {
+                    "filter": {
+                      "id": "byRefId",
+                      "options": "A|B|C|D|E|F|G|H"
+                    },
+                    "options": {}
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "timeSeriesTable",
+                  "spec": {
+                    "filter": {
+                      "id": "byRefId",
+                      "options": "J|K"
+                    },
+                    "options": {
+                      "J": {
+                        "stat": "mean",
+                        "timeField": ""
+                      },
+                      "K": {
+                        "stat": "max",
+                        "timeField": ""
+                      }
+                    }
+                  }
+                },
                 {
                   "kind": "Transformation",
                   "group": "merge",
@@ -567,7 +668,10 @@
                           "Value #E",
                           "version",
                           "Value #F",
-                          "Value #G"
+                          "Value #G",
+                          "Value #H",
+                          "Trend #J",
+                          "Trend #K"
                         ]
                       }
                     }
@@ -581,13 +685,16 @@
                       "excludeByName": {},
                       "includeByName": {},
                       "indexByName": {
-                        "Value #A": 10,
-                        "Value #B": 11,
-                        "Value #C": 8,
+                        "Trend #J": 7,
+                        "Trend #K": 9,
+                        "Value #A": 13,
+                        "Value #B": 14,
+                        "Value #C": 10,
                         "Value #D": 6,
-                        "Value #E": 7,
-                        "Value #F": 9,
-                        "Value #G": 12,
+                        "Value #E": 8,
+                        "Value #F": 12,
+                        "Value #G": 15,
+                        "Value #H": 11,
                         "container_label_com_docker_compose_project": 1,
                         "container_label_com_docker_compose_service": 3,
                         "host": 0,
@@ -596,6 +703,8 @@
                         "version": 4
                       },
                       "renameByName": {
+                        "Trend #J": "CPU Trend",
+                        "Trend #K": "Memory Trend",
                         "Value #A": "Running",
                         "Value #B": "Health",
                         "Value #C": "Memory Limit",
@@ -603,26 +712,30 @@
                         "Value #E": "Memory",
                         "Value #F": "Restarts",
                         "Value #G": "Severity",
+                        "Value #H": "Limit Peak",
                         "container_label_com_docker_compose_project": "Project",
                         "container_label_com_docker_compose_project_working_dir": "Working dir",
                         "container_label_com_docker_compose_service": "Service",
                         "container_label_org_opencontainers_image_version": "Image version",
                         "host": "Host",
                         "image": "Registry Image",
-                        "name": "Name",
+                        "name": "Container",
                         "version": "Version"
                       }
                     }
                   }
                 }
               ],
-              "queryOptions": {}
+              "queryOptions": {
+                "maxDataPoints": 150,
+                "interval": "5m"
+              }
             }
           },
           "vizConfig": {
             "kind": "VizConfig",
             "group": "table",
-            "version": "13.0.1",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "cellHeight": "sm",
@@ -636,7 +749,8 @@
                     "desc": true,
                     "displayName": "Memory"
                   }
-                ]
+                ],
+                "zebraStriping": false
               },
               "fieldConfig": {
                 "defaults": {
@@ -645,11 +759,7 @@
                     "steps": [
                       {
                         "value": 0,
-                        "color": "green"
-                      },
-                      {
-                        "value": 80,
-                        "color": "red"
+                        "color": "text"
                       }
                     ]
                   },
@@ -680,11 +790,6 @@
                             "targetBlank": true,
                             "title": "Host dashboard",
                             "url": "/d/hosts/hosts?dtab=Host&var-hostname=${__value.raw}&${__url_time_range}"
-                          },
-                          {
-                            "targetBlank": true,
-                            "title": "CPU & Memory",
-                            "url": "/d/cadvisor/cadvisor-exporter?var-hostname=${__value.raw}&var-project=$__all&var-container=$__all&Details-dtab=CPU-%26-Memory&Details-CPU-%26-Memory-dtab=Combined&${__url_time_range}"
                           }
                         ]
                       },
@@ -713,21 +818,8 @@
                         "value": 1
                       },
                       {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "color-text"
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "green",
-                          "mode": "fixed"
-                        }
-                      },
-                      {
                         "id": "custom.width",
-                        "value": 120
+                        "value": 90
                       }
                     ]
                   },
@@ -738,25 +830,12 @@
                     },
                     "properties": [
                       {
-                        "id": "color",
-                        "value": {
-                          "fixedColor": "purple",
-                          "mode": "fixed"
-                        }
-                      },
-                      {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "type": "color-text"
-                        }
-                      },
-                      {
                         "id": "custom.wrapText",
                         "value": false
                       },
                       {
                         "id": "custom.width",
-                        "value": 120
+                        "value": 125
                       }
                     ]
                   },
@@ -771,11 +850,6 @@
                         "value": [
                           {
                             "options": {
-                              "-1": {
-                                "color": "text",
-                                "index": 2,
-                                "text": "No check"
-                              },
                               "0": {
                                 "color": "red",
                                 "index": 1,
@@ -785,6 +859,11 @@
                                 "color": "green",
                                 "index": 0,
                                 "text": "Healthy"
+                              },
+                              "-1": {
+                                "color": "text",
+                                "index": 2,
+                                "text": "No check"
                               }
                             },
                             "type": "value"
@@ -799,11 +878,21 @@
                       },
                       {
                         "id": "custom.width",
-                        "value": 110
+                        "value": 100
                       },
                       {
                         "id": "custom.filterable",
                         "value": true
+                      },
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "targetBlank": true,
+                            "title": "Container logs",
+                            "url": "/d/journal/journal?dtab=Logs&var-host=${__data.fields[\"Host\"]}&var-syslog_id=docker/${__data.fields[\"Container\"]}&var-unit=$__all&var-project=$__all&var-errors_only=&${__url_time_range}"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -822,29 +911,12 @@
                         "value": 1
                       },
                       {
-                        "id": "custom.cellOptions",
-                        "value": {
-                          "mode": "gradient",
-                          "type": "gauge"
-                        }
-                      },
-                      {
-                        "id": "color",
-                        "value": {
-                          "mode": "continuous-GrYlRd"
-                        }
-                      },
-                      {
-                        "id": "max",
-                        "value": 100
-                      },
-                      {
                         "id": "min",
                         "value": 0
                       },
                       {
                         "id": "custom.width",
-                        "value": 130
+                        "value": 70
                       }
                     ]
                   },
@@ -864,7 +936,7 @@
                       },
                       {
                         "id": "custom.width",
-                        "value": 120
+                        "value": 90
                       }
                     ]
                   },
@@ -884,7 +956,7 @@
                       },
                       {
                         "id": "custom.width",
-                        "value": 140
+                        "value": 110
                       }
                     ]
                   },
@@ -912,13 +984,13 @@
                           {
                             "targetBlank": true,
                             "title": "CPU & Mem for this project",
-                            "url": "/d/cadvisor/cadvisor-exporter?var-project=${__value.raw}&var-container=$__all&Details-dtab=CPU-%26-Memory&Details-CPU-%26-Memory-dtab=Per-Host&${__url_time_range}"
+                            "url": "/d/cadvisor/cadvisor?var-project=${__value.raw}&var-container=$__all&dtab=CPU-%26-Memory&CPU-%26-Memory-dtab=Per-Host&${Filters:queryparam}&${__url_time_range}"
                           }
                         ]
                       },
                       {
                         "id": "custom.width",
-                        "value": 120
+                        "value": 140
                       },
                       {
                         "id": "custom.filterable",
@@ -929,7 +1001,7 @@
                   {
                     "matcher": {
                       "id": "byName",
-                      "options": "Name"
+                      "options": "Container"
                     },
                     "properties": [
                       {
@@ -938,13 +1010,13 @@
                           {
                             "targetBlank": true,
                             "title": "CPU & Mem for this container",
-                            "url": "/d/cadvisor/cadvisor-exporter?var-hostname=${__data.fields[\"Host\"]}&var-project=${__data.fields[\"Project\"]}&var-container=${__value.raw}&Details-dtab=CPU-%26-Memory&Details-CPU-%26-Memory-dtab=Combined&${__url_time_range}"
+                            "url": "/d/cadvisor/cadvisor?var-hostname=${__data.fields[\"Host\"]}&var-project=${__data.fields[\"Project\"]}&var-container=${__value.raw}&dtab=CPU-%26-Memory&CPU-%26-Memory-dtab=Combined&${Filters:queryparam}&${__url_time_range}"
                           }
                         ]
                       },
                       {
                         "id": "custom.width",
-                        "value": 160
+                        "value": 170
                       }
                     ]
                   },
@@ -956,11 +1028,21 @@
                     "properties": [
                       {
                         "id": "custom.width",
-                        "value": 120
+                        "value": 150
                       },
                       {
                         "id": "custom.filterable",
                         "value": true
+                      },
+                      {
+                        "id": "links",
+                        "value": [
+                          {
+                            "targetBlank": true,
+                            "title": "Container logs",
+                            "url": "/d/journal/journal?dtab=Logs&var-host=${__data.fields[\"Host\"]}&var-syslog_id=docker/${__data.fields[\"Container\"]}&var-unit=$__all&var-project=$__all&var-errors_only=&${__url_time_range}"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -972,7 +1054,7 @@
                     "properties": [
                       {
                         "id": "custom.width",
-                        "value": 110
+                        "value": 80
                       }
                     ]
                   },
@@ -987,6 +1069,104 @@
                         "value": true
                       }
                     ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Limit Peak"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percentunit"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 90
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "CPU Trend"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "gradientMode": "none",
+                          "hideValue": true,
+                          "type": "sparkline"
+                        }
+                      },
+                      {
+                        "id": "unit",
+                        "value": "percent"
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "noValue",
+                        "value": "-"
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 110
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "blue",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Memory Trend"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "gradientMode": "none",
+                          "hideValue": true,
+                          "type": "sparkline"
+                        }
+                      },
+                      {
+                        "id": "unit",
+                        "value": "bytes"
+                      },
+                      {
+                        "id": "min",
+                        "value": 0
+                      },
+                      {
+                        "id": "noValue",
+                        "value": "-"
+                      },
+                      {
+                        "id": "custom.width",
+                        "value": 110
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "fixedColor": "blue",
+                          "mode": "fixed"
+                        }
+                      }
+                    ]
                   }
                 ]
               }
@@ -999,7 +1179,7 @@
         "spec": {
           "id": 21,
           "title": "Disk I/O",
-          "description": "Reads above the axis, writes below. A container idle for the whole range is dropped from the legend.",
+          "description": "Reads above the axis, writes below.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1233,7 +1413,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -1277,7 +1457,7 @@
         "spec": {
           "id": 25,
           "title": "CPU utilization",
-          "description": "The same CPU time divided by the cores the selected hosts have, so it cannot exceed 100%.",
+          "description": "Container CPU time against the total cores of the selected hosts.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1291,7 +1471,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "((sum(rate(container_cpu_usage_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m])) / clamp_min(sum(machine_cpu_cores{host=~\"$hostname\"}), 1)) * 100) or vector(0)",
+                        "expr": "((sum(rate(container_cpu_usage_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m])) / clamp_min(sum(machine_cpu_cores{host=~\"$hostname\"}), 1)) * 100)",
                         "legendFormat": ""
                       },
                       "labels": {
@@ -1311,7 +1491,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -1350,7 +1530,8 @@
                         "color": "red"
                       }
                     ]
-                  }
+                  },
+                  "noValue": "-"
                 },
                 "overrides": []
               }
@@ -1363,7 +1544,7 @@
         "spec": {
           "id": 26,
           "title": "Memory utilization",
-          "description": "Container anonymous memory against the selected hosts' total RAM. Page cache and everything the host uses outside containers fall outside the numerator, so this reads below what the host reports.",
+          "description": "Container anonymous memory against the selected hosts' total RAM.\n- Reads below the host's own figure: page cache and processes outside containers are left out.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1377,7 +1558,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "((sum(container_memory_rss{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}) / clamp_min(sum(machine_memory_bytes{host=~\"$hostname\"}), 1)) * 100) or vector(0)",
+                        "expr": "((sum(container_memory_rss{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}) / clamp_min(sum(machine_memory_bytes{host=~\"$hostname\"}), 1)) * 100)",
                         "legendFormat": ""
                       },
                       "labels": {
@@ -1397,7 +1578,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -1436,7 +1617,8 @@
                         "color": "red"
                       }
                     ]
-                  }
+                  },
+                  "noValue": "-"
                 },
                 "overrides": []
               }
@@ -1449,7 +1631,7 @@
         "spec": {
           "id": 27,
           "title": "Total network I/O",
-          "description": "Receive and transmit added together.",
+          "description": "",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1483,7 +1665,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -1527,7 +1709,7 @@
         "spec": {
           "id": 30,
           "title": "Container writable layer",
-          "description": "Only the copy-on-write layer. Volumes, bind mounts and tmpfs live elsewhere and are not counted.",
+          "description": "Copy-on-write layer only: volumes, bind mounts and tmpfs are not counted.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1692,7 +1874,7 @@
         "spec": {
           "id": 31,
           "title": "Unhealthy",
-          "description": "Containers failing a healthcheck now.\n- cAdvisor reports `starting` and `unhealthy` as one value, so the window after a restart counts here.\n- Containers that define no healthcheck are never counted.",
+          "description": "cAdvisor reports `starting` and `unhealthy` as one value, so a container still starting counts.\n- Containers without a healthcheck never count.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1726,7 +1908,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -1787,7 +1969,7 @@
         "spec": {
           "id": 34,
           "title": "Total disk I/O",
-          "description": "Reads and writes added together.",
+          "description": "",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1821,7 +2003,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -2030,7 +2212,7 @@
         "spec": {
           "id": 36,
           "title": "Memory usage",
-          "description": "Anonymous memory: heap and stacks. Page cache and the container's own resident binary pages fall outside it, so a container whose footprint is mostly cache reads low.",
+          "description": "Anonymous memory: heap and stacks.\n- A container whose footprint is mostly page cache or mapped files reads low; cache is on `Cache / Memory cached`.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2195,7 +2377,7 @@
         "spec": {
           "id": 37,
           "title": "Memory cached",
-          "description": "File data the kernel holds for the container. Reclaimable under memory pressure, so a high value is not itself a shortage.",
+          "description": "Page cache charged to the container.\n- Reclaimable under pressure: a high value is not a shortage.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2360,7 +2542,7 @@
         "spec": {
           "id": 38,
           "title": "Container writable layer",
-          "description": "Only the copy-on-write layer. Volumes, bind mounts and tmpfs live elsewhere and are not counted.",
+          "description": "Copy-on-write layer only: volumes, bind mounts and tmpfs are not counted.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2525,7 +2707,7 @@
         "spec": {
           "id": 39,
           "title": "Network traffic",
-          "description": "Receive above the axis, transmit below. A container idle for the whole range is dropped from the legend.",
+          "description": "Receive above the axis, transmit below.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2721,7 +2903,7 @@
         "spec": {
           "id": 4,
           "title": "Network traffic",
-          "description": "Receive above the axis, transmit below. A container idle for the whole range is dropped from the legend.",
+          "description": "Receive above the axis, transmit below.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2917,7 +3099,7 @@
         "spec": {
           "id": 40,
           "title": "Disk I/O",
-          "description": "Reads above the axis, writes below. A container idle for the whole range is dropped from the legend.",
+          "description": "Reads above the axis, writes below.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3151,7 +3333,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -3195,7 +3377,7 @@
         "spec": {
           "id": 42,
           "title": "Memory usage",
-          "description": "Anonymous memory across the selected containers: heap and stacks, with page cache outside it.",
+          "description": "Anonymous memory: heap and stacks, without page cache.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3229,7 +3411,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "stat",
-            "version": "13.3.0",
+            "version": "13.3.2",
             "spec": {
               "options": {
                 "colorMode": "value",
@@ -3273,7 +3455,7 @@
         "spec": {
           "id": 43,
           "title": "Memory refaults",
-          "description": "Pages evicted under memory pressure and then needed again; sustained values mean the working set does not fit in memory.\n\n- `anon` — swap-backed, severe\n- `file` — page cache, milder",
+          "description": "Evicted pages read back in; sustained values mean the working set does not fit.\n- `anon` — from swap, severe\n- `file` — page cache, milder",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3459,7 +3641,7 @@
         "spec": {
           "id": 44,
           "title": "Memory refaults",
-          "description": "Pages evicted under memory pressure and then needed again; sustained values mean the working set does not fit in memory.\n\n- `anon` — swap-backed, severe\n- `file` — page cache, milder",
+          "description": "Evicted pages read back in; sustained values mean the working set does not fit.\n- `anon` — from swap, severe\n- `file` — page cache, milder",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3643,7 +3825,7 @@
         "spec": {
           "id": 45,
           "title": "Dirty / writeback",
-          "description": "Page-cache backlog waiting on the disk. Growing values mean writes outpace it.\n\n- `dirty` — modified, not yet written\n- `writeback` — currently flushing",
+          "description": "Page-cache backlog waiting on the disk; growing values mean writes outpace it.\n- `dirty` — modified, not yet written\n- `writeback` — being flushed",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3829,7 +4011,7 @@
         "spec": {
           "id": 46,
           "title": "Dirty / writeback",
-          "description": "Page-cache backlog waiting on the disk. Growing values mean writes outpace it.\n\n- `dirty` — modified, not yet written\n- `writeback` — currently flushing",
+          "description": "Page-cache backlog waiting on the disk; growing values mean writes outpace it.\n- `dirty` — modified, not yet written\n- `writeback` — being flushed",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4112,6 +4294,13 @@
                     "mode": "fixed",
                     "fixedColor": "semi-dark-red"
                   },
+                  "links": [
+                    {
+                      "targetBlank": true,
+                      "title": "Container logs",
+                      "url": "/d/journal/journal?dtab=Logs&var-host=${__field.labels.host}&var-syslog_id=docker/${__field.labels.name}&var-unit=$__all&var-project=$__all&var-errors_only=&${__url_time_range}"
+                    }
+                  ],
                   "noValue": "All healthchecks passing",
                   "custom": {
                     "axisPlacement": "auto",
@@ -4137,7 +4326,7 @@
         "spec": {
           "id": 55,
           "title": "$image",
-          "description": "Containers on each tag of one image, stacked to the image total; one panel per image that ran more than one tag in the range.\n- Version: the tag of `image`; a new digest under the same tag is the same version.\n- A one-step spike: a recreated container, counted under both its old and new series.",
+          "description": "Containers per tag of one image; only images that ran more than one tag in the range get a panel.\n- Version: the tag of `image`; a new digest under the same tag is the same version.\n- A one-step spike is a recreated container, counted under both its old and new series.\n- The panel list follows only a `host !~` filter; other filters narrow each panel but not the list.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4151,7 +4340,7 @@
                       "group": "prometheus",
                       "version": "v0",
                       "spec": {
-                        "expr": "count by (tag) (\n  label_replace(label_replace(container_last_seen{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\", name=~\".+\", image=~`${image:regex}(:[^:/@]*)?(@.*)?`}, \"repo\", \"$1\", \"image\", \"([^@]*?)(:[^:/@]*)?(@.*)?\"), \"tag\", \"$1\", \"image\", \"[^@]*:([^:/@]+)(@.*)?\")\n)",
+                        "expr": "count by (tag) (\n  label_replace(label_replace(container_last_seen{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\", name=~\".+\", image=~\"${image}(:[^:/@]*)?(@.*)?\"}, \"repo\", \"$1\", \"image\", \"([^@]*?)(:[^:/@]*)?(@.*)?\"), \"tag\", \"$1\", \"image\", \"[^@]*:([^:/@]+)(@.*)?\")\n)",
                         "interval": "",
                         "legendFormat": "{{tag}}"
                       },
@@ -4213,6 +4402,13 @@
                   "color": {
                     "mode": "palette-classic"
                   },
+                  "links": [
+                    {
+                      "targetBlank": true,
+                      "title": "Containers on this image",
+                      "url": "/d/cadvisor/cadvisor?dtab=Overview&${hostname:queryparam}&${project:queryparam}&${container:queryparam}&${Filters:queryparam}&var-Filters=image%7C%3D~%7C${image:percentencode}%28%3A%5B%5E%3A%2F%40%5D*%29%3F%28%40.*%29%3F&${__url_time_range}"
+                    }
+                  ],
                   "custom": {
                     "axisBorderShow": false,
                     "axisCenteredZero": false,
@@ -4254,12 +4450,1334 @@
           }
         }
       },
+      "panel-56": {
+        "kind": "Panel",
+        "spec": {
+          "id": 56,
+          "title": "Disk wait",
+          "description": "Share of time at least one process in the container waited on disk I/O.\n- Containers sharing a name across hosts show the worst one.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name) (rate(container_pressure_io_waiting_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m]))",
+                        "interval": "",
+                        "legendFormat": "{{name}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 340
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-57": {
+        "kind": "Panel",
+        "spec": {
+          "id": 57,
+          "title": "CPU wait",
+          "description": "Share of time at least one process in the container waited for a CPU.\n- Containers sharing a name across hosts show the worst one.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name) (rate(container_pressure_cpu_waiting_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m]))",
+                        "interval": "",
+                        "legendFormat": "{{name}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 340
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-58": {
+        "kind": "Panel",
+        "spec": {
+          "id": 58,
+          "title": "Memory vs limit",
+          "description": "Anonymous memory against the memory limit, for containers that have one.\n- Containers sharing a name across hosts show the worst one.\n- At 100% the container is OOM-killed.\n- Page cache fills the rest of the limit and is dropped first; its cost shows in `Memory wait`.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name) (container_memory_rss{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"} / (container_spec_memory_limit_bytes{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"} > 0))",
+                        "interval": "",
+                        "legendFormat": "{{name}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 340
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "axisSoftMax": 1,
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-59": {
+        "kind": "Panel",
+        "spec": {
+          "id": 59,
+          "title": "Memory wait",
+          "description": "Share of time at least one process in the container waited on memory: reclaim at the limit or on the host, or reading evicted pages back.\n- Containers sharing a name across hosts show the worst one.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name) (rate(container_pressure_memory_waiting_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m]))",
+                        "interval": "",
+                        "legendFormat": "{{name}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 340
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-60": {
+        "kind": "Panel",
+        "spec": {
+          "id": 60,
+          "title": "Disk wait",
+          "description": "Share of time at least one process in the container waited on disk I/O.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name, host) (rate(container_pressure_io_waiting_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m]))",
+                        "interval": "",
+                        "legendFormat": "{{name}} · {{host}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 400
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-61": {
+        "kind": "Panel",
+        "spec": {
+          "id": 61,
+          "title": "CPU wait",
+          "description": "Share of time at least one process in the container waited for a CPU.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name, host) (rate(container_pressure_cpu_waiting_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m]))",
+                        "interval": "",
+                        "legendFormat": "{{name}} · {{host}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 400
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-62": {
+        "kind": "Panel",
+        "spec": {
+          "id": 62,
+          "title": "Memory vs limit",
+          "description": "Anonymous memory against the memory limit, for containers that have one.\n- At 100% the container is OOM-killed.\n- Page cache fills the rest of the limit and is dropped first; its cost shows in `Memory wait`.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name, host) (container_memory_rss{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"} / (container_spec_memory_limit_bytes{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"} > 0))",
+                        "interval": "",
+                        "legendFormat": "{{name}} · {{host}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 400
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "axisSoftMax": 1,
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "panel-63": {
+        "kind": "Panel",
+        "spec": {
+          "id": 63,
+          "title": "Memory wait",
+          "description": "Share of time at least one process in the container waited on memory: reclaim at the limit or on the host, or reading evicted pages back.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "spec": {
+                        "expr": "max by (name, host) (rate(container_pressure_memory_waiting_seconds_total{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\",name=~\".+\"}[5m]))",
+                        "interval": "",
+                        "legendFormat": "{{name}} · {{host}}"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.0.1",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "placement": "right",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true,
+                  "width": 400
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "decimals": 1,
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsZero",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byValue",
+                      "options": {
+                        "op": "gte",
+                        "reducer": "allIsNull",
+                        "value": 0
+                      }
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.hideFrom",
+                        "value": {
+                          "legend": true,
+                          "tooltip": true,
+                          "viz": true
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
       "panel-9": {
         "kind": "Panel",
         "spec": {
           "id": 9,
           "title": "Memory usage",
-          "description": "Anonymous memory: heap and stacks. Page cache and the container's own resident binary pages fall outside it, so a container whose footprint is mostly cache reads low.",
+          "description": "Anonymous memory: heap and stacks.\n- A container whose footprint is mostly page cache or mapped files reads low; cache is on `Cache / Memory cached`.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -4419,14 +5937,13 @@
       }
     },
     "layout": {
-      "kind": "RowsLayout",
+      "kind": "TabsLayout",
       "spec": {
-        "rows": [
+        "tabs": [
           {
-            "kind": "RowsLayoutRow",
+            "kind": "TabsLayoutTab",
             "spec": {
               "title": "Overview",
-              "collapse": false,
               "layout": {
                 "kind": "GridLayout",
                 "spec": {
@@ -4534,6 +6051,19 @@
                           "name": "panel-34"
                         }
                       }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 3,
+                        "width": 24,
+                        "height": 21,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-17"
+                        }
+                      }
                     }
                   ]
                 }
@@ -4541,10 +6071,9 @@
             }
           },
           {
-            "kind": "RowsLayoutRow",
+            "kind": "TabsLayoutTab",
             "spec": {
-              "title": "Details",
-              "collapse": false,
+              "title": "CPU & Memory",
               "layout": {
                 "kind": "TabsLayout",
                 "spec": {
@@ -4552,332 +6081,7 @@
                     {
                       "kind": "TabsLayoutTab",
                       "spec": {
-                        "title": "CPU & Memory",
-                        "layout": {
-                          "kind": "TabsLayout",
-                          "spec": {
-                            "tabs": [
-                              {
-                                "kind": "TabsLayoutTab",
-                                "spec": {
-                                  "title": "Combined",
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-35"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 9,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-36"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "TabsLayoutTab",
-                                "spec": {
-                                  "title": "Per Host",
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-15"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 9,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-9"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "kind": "TabsLayoutTab",
-                      "spec": {
-                        "title": "Network & Disk",
-                        "layout": {
-                          "kind": "TabsLayout",
-                          "spec": {
-                            "tabs": [
-                              {
-                                "kind": "TabsLayoutTab",
-                                "spec": {
-                                  "title": "Combined",
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-39"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 9,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-40"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "TabsLayoutTab",
-                                "spec": {
-                                  "title": "Per Host",
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-4"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 9,
-                                            "width": 24,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-21"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "kind": "TabsLayoutTab",
-                      "spec": {
-                        "title": "Cache & Pressure",
-                        "layout": {
-                          "kind": "TabsLayout",
-                          "spec": {
-                            "tabs": [
-                              {
-                                "kind": "TabsLayoutTab",
-                                "spec": {
-                                  "title": "Combined",
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-37"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 0,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-43"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 9,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-38"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 9,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-45"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              },
-                              {
-                                "kind": "TabsLayoutTab",
-                                "spec": {
-                                  "title": "Per Host",
-                                  "layout": {
-                                    "kind": "GridLayout",
-                                    "spec": {
-                                      "items": [
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 0,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-14"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 0,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-44"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 0,
-                                            "y": 9,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-30"
-                                            }
-                                          }
-                                        },
-                                        {
-                                          "kind": "GridLayoutItem",
-                                          "spec": {
-                                            "x": 12,
-                                            "y": 9,
-                                            "width": 12,
-                                            "height": 9,
-                                            "element": {
-                                              "kind": "ElementReference",
-                                              "name": "panel-46"
-                                            }
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "kind": "TabsLayoutTab",
-                      "spec": {
-                        "title": "Versions",
+                        "title": "Combined",
                         "layout": {
                           "kind": "GridLayout",
                           "spec": {
@@ -4888,16 +6092,23 @@
                                   "x": 0,
                                   "y": 0,
                                   "width": 24,
-                                  "height": 5,
+                                  "height": 11,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "panel-55"
-                                  },
-                                  "repeat": {
-                                    "mode": "variable",
-                                    "value": "image",
-                                    "direction": "h",
-                                    "maxPerRow": 2
+                                    "name": "panel-35"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 24,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-36"
                                   }
                                 }
                               }
@@ -4909,7 +6120,7 @@
                     {
                       "kind": "TabsLayoutTab",
                       "spec": {
-                        "title": "Health",
+                        "title": "Per Host",
                         "layout": {
                           "kind": "GridLayout",
                           "spec": {
@@ -4920,10 +6131,75 @@
                                   "x": 0,
                                   "y": 0,
                                   "width": 24,
-                                  "height": 19,
+                                  "height": 11,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "panel-54"
+                                    "name": "panel-15"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 24,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-9"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Network & Disk",
+              "layout": {
+                "kind": "TabsLayout",
+                "spec": {
+                  "tabs": [
+                    {
+                      "kind": "TabsLayoutTab",
+                      "spec": {
+                        "title": "Combined",
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 24,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-39"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 24,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-40"
                                   }
                                 }
                               }
@@ -4935,7 +6211,7 @@
                     {
                       "kind": "TabsLayoutTab",
                       "spec": {
-                        "title": "Containers",
+                        "title": "Per Host",
                         "layout": {
                           "kind": "GridLayout",
                           "spec": {
@@ -4946,15 +6222,372 @@
                                   "x": 0,
                                   "y": 0,
                                   "width": 24,
-                                  "height": 19,
+                                  "height": 11,
                                   "element": {
                                     "kind": "ElementReference",
-                                    "name": "panel-17"
+                                    "name": "panel-4"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 24,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-21"
                                   }
                                 }
                               }
                             ]
                           }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Pressure",
+              "layout": {
+                "kind": "TabsLayout",
+                "spec": {
+                  "tabs": [
+                    {
+                      "kind": "TabsLayoutTab",
+                      "spec": {
+                        "title": "Combined",
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-56"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-57"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-58"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-59"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "TabsLayoutTab",
+                      "spec": {
+                        "title": "Per Host",
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-60"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-61"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-62"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-63"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Cache",
+              "layout": {
+                "kind": "TabsLayout",
+                "spec": {
+                  "tabs": [
+                    {
+                      "kind": "TabsLayoutTab",
+                      "spec": {
+                        "title": "Combined",
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-37"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-43"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-38"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-45"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "TabsLayoutTab",
+                      "spec": {
+                        "title": "Per Host",
+                        "layout": {
+                          "kind": "GridLayout",
+                          "spec": {
+                            "items": [
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-14"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 0,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-44"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 0,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-30"
+                                  }
+                                }
+                              },
+                              {
+                                "kind": "GridLayoutItem",
+                                "spec": {
+                                  "x": 12,
+                                  "y": 11,
+                                  "width": 12,
+                                  "height": 11,
+                                  "element": {
+                                    "kind": "ElementReference",
+                                    "name": "panel-46"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Health",
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 24,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-54"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "kind": "TabsLayoutTab",
+            "spec": {
+              "title": "Versions",
+              "layout": {
+                "kind": "GridLayout",
+                "spec": {
+                  "items": [
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 0,
+                        "y": 0,
+                        "width": 24,
+                        "height": 5,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-55"
+                        },
+                        "repeat": {
+                          "mode": "variable",
+                          "value": "image",
+                          "direction": "h",
+                          "maxPerRow": 2
                         }
                       }
                     }
@@ -5117,7 +6750,7 @@
             "version": "v0",
             "spec": {
               "qryType": 3,
-              "query": "query_result(count by (repo) (count by (repo, tag) (label_replace(label_replace(count_over_time(container_last_seen{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\", name=~\".+\"}[$__range]), \"repo\", \"$1\", \"image\", \"([^@]*?)(:[^:/@]*)?(@.*)?\"), \"tag\", \"$1\", \"image\", \"[^@]*:([^:/@]+)(@.*)?\"))) > 1)",
+              "query": "query_result(count by (repo) (count by (repo, tag) (label_replace(label_replace(count_over_time(container_last_seen{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\", name=~\".+\", host!~\"${Filters[\"host\"]}\"}[$__range]), \"repo\", \"$1\", \"image\", \"([^@]*?)(:[^:/@]*)?(@.*)?\"), \"tag\", \"$1\", \"image\", \"[^@]*:([^:/@]+)(@.*)?\"))) > 1)",
               "refId": "PrometheusVariableQueryEditor-VariableQuery"
             },
             "labels": {
@@ -5128,12 +6761,38 @@
           "regex": "/repo=\"([^\"]+)\"/",
           "regexApplyTo": "value",
           "sort": "alphabeticalAsc",
-          "definition": "query_result(count by (repo) (count by (repo, tag) (label_replace(label_replace(count_over_time(container_last_seen{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\", name=~\".+\"}[$__range]), \"repo\", \"$1\", \"image\", \"([^@]*?)(:[^:/@]*)?(@.*)?\"), \"tag\", \"$1\", \"image\", \"[^@]*:([^:/@]+)(@.*)?\"))) > 1)",
+          "definition": "query_result(count by (repo) (count by (repo, tag) (label_replace(label_replace(count_over_time(container_last_seen{host=~\"$hostname\", container_label_com_docker_compose_project=~\"$project\", name=~\"$container\", name=~\".+\", host!~\"${Filters[\"host\"]}\"}[$__range]), \"repo\", \"$1\", \"image\", \"([^@]*?)(:[^:/@]*)?(@.*)?\"), \"tag\", \"$1\", \"image\", \"[^@]*:([^:/@]+)(@.*)?\"))) > 1)",
           "options": [],
           "multi": true,
           "includeAll": true,
           "allValue": ".+",
           "allowCustomValue": false
+        }
+      },
+      {
+        "kind": "AdhocVariable",
+        "group": "prometheus",
+        "spec": {
+          "name": "Filters",
+          "baseFilters": [],
+          "filters": [
+            {
+              "key": "host",
+              "operator": "!~",
+              "value": ".*stand.*"
+            }
+          ],
+          "defaultKeys": [],
+          "label": "Filter",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "description": "Label filters applied to every query.",
+          "allowCustomValue": true,
+          "enableGroupBy": false
+        },
+        "labels": {
+          "grafana.app/export-label": "prometheus-1",
+          "grafana.app/export-datasource-name": "Mimir Linux"
         }
       }
     ]

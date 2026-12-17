@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "journal",
-    "generation": 40,
-    "creationTimestamp": "2026-08-09T21:26:10Z",
-    "labels": {},
-    "annotations": {}
+    "name": "journal"
   },
   "spec": {
     "annotations": [
@@ -1740,7 +1736,7 @@
     "links": [],
     "liveNow": false,
     "preload": false,
-    "tags": ["linux"],
+    "tags": [],
     "timeSettings": {
       "timezone": "browser",
       "from": "now-24h",

@@ -2,11 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "blackbox",
-    "generation": 35,
-    "creationTimestamp": "2026-08-05T00:20:00Z",
-    "labels": {},
-    "annotations": {}
+    "name": "blackbox"
   },
   "spec": {
     "annotations": [
@@ -36,7 +32,6 @@
       }
     ],
     "cursorSync": "Crosshair",
-    "description": "HTTP probes from Alloy's blackbox exporter.",
     "editable": true,
     "elements": {
       "panel-10": {
@@ -44,7 +39,7 @@
         "spec": {
           "id": 10,
           "title": "",
-          "description": "One row per target and prober.\n- Duration and DNS are 5 min averages.\n- The uptime columns cover fixed windows, whatever the dashboard range.\n- A blank cell is a metric that does not apply: no TLS on plain HTTP, no expiry on a `cert=\"external\"` target.",
+          "description": "One row per target and prober.\n- `Type`: the prober, told by the metrics it emits; probers other than `HTTP`, `ICMP` and `DNS` read `Other`.\n- Duration and DNS are 5 min averages.\n- The uptime columns cover fixed windows, whatever the dashboard range.\n- A blank cell is a metric that does not apply: no code or TLS on ICMP, no TLS on plain HTTP, no expiry on a `cert=\"external\"` target.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -57,10 +52,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "max by (probe_key, instance, host, probe) (label_join(probe_success{job=~\"$job\", instance=~\"$instance\"}, \"probe_key\", \"|\", \"instance\", \"host\", \"probe\"))",
+                        "expr": "max by (probe_key, instance, host, probe) (label_join(probe_success{job=~\"$job\", instance=~\"$instance\"}, \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -82,10 +80,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "max by (probe_key) (label_join(probe_http_status_code{job=~\"$job\", instance=~\"$instance\"}, \"probe_key\", \"|\", \"instance\", \"host\", \"probe\"))",
+                        "expr": "max by (probe_key) (label_join(probe_http_status_code{job=~\"$job\", instance=~\"$instance\"}, \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -107,10 +108,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * avg by (probe_key) (label_join(avg_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[24h]), \"probe_key\", \"|\", \"instance\", \"host\", \"probe\") and on (instance, host, probe) probe_success{job=~\"$job\", instance=~\"$instance\"})",
+                        "expr": "100 * sum by (probe_key) (label_join(sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[24h]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\") and ignoring (probe_key) probe_success{job=~\"$job\", instance=~\"$instance\"})\n/ sum by (probe_key) (label_join(count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[24h]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -132,10 +136,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * avg by (probe_key) (label_join(avg_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[7d]), \"probe_key\", \"|\", \"instance\", \"host\", \"probe\") and on (instance, host, probe) probe_success{job=~\"$job\", instance=~\"$instance\"})",
+                        "expr": "100 * sum by (probe_key) (label_join(sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[7d]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\") and ignoring (probe_key) probe_success{job=~\"$job\", instance=~\"$instance\"})\n/ sum by (probe_key) (label_join(count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[7d]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -157,10 +164,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "100 * avg by (probe_key) (label_join(avg_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[30d]), \"probe_key\", \"|\", \"instance\", \"host\", \"probe\") and on (instance, host, probe) probe_success{job=~\"$job\", instance=~\"$instance\"})",
+                        "expr": "100 * sum by (probe_key) (label_join(sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[30d]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\") and ignoring (probe_key) probe_success{job=~\"$job\", instance=~\"$instance\"})\n/ sum by (probe_key) (label_join(count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[30d]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -182,10 +192,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "max by (probe_key, version) (label_join(probe_tls_version_info{job=~\"$job\", instance=~\"$instance\"}, \"probe_key\", \"|\", \"instance\", \"host\", \"probe\"))",
+                        "expr": "max by (probe_key, version) (label_join(probe_tls_version_info{job=~\"$job\", instance=~\"$instance\"}, \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -207,10 +220,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "min by (probe_key) ((label_join(probe_ssl_earliest_cert_expiry{job=~\"$job\", instance=~\"$instance\", cert!=\"external\"}, \"probe_key\", \"|\", \"instance\", \"host\", \"probe\") - time()) / 86400)",
+                        "expr": "min by (probe_key) ((label_join(probe_ssl_earliest_cert_expiry{job=~\"$job\", instance=~\"$instance\", cert!=\"external\"}, \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\") - time()) / 86400)",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -232,10 +248,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "max by (probe_key) (label_join(avg_over_time(probe_duration_seconds{job=~\"$job\", instance=~\"$instance\"}[5m]), \"probe_key\", \"|\", \"instance\", \"host\", \"probe\"))",
+                        "expr": "max by (probe_key) (label_join(avg_over_time(probe_duration_seconds{job=~\"$job\", instance=~\"$instance\"}[5m]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -257,10 +276,13 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "exemplar": false,
-                        "expr": "max by (probe_key) (label_join(avg_over_time(probe_dns_lookup_time_seconds{job=~\"$job\", instance=~\"$instance\"}[5m]), \"probe_key\", \"|\", \"instance\", \"host\", \"probe\"))",
+                        "expr": "max by (probe_key) (label_join(avg_over_time(probe_dns_lookup_time_seconds{job=~\"$job\", instance=~\"$instance\"}[5m]), \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"))",
                         "format": "table",
                         "instant": true,
                         "legendFormat": "__auto",
@@ -272,6 +294,34 @@
                       }
                     },
                     "refId": "I",
+                    "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "exemplar": false,
+                        "expr": "max by (probe_key) (label_join(\n  probe_http_status_code{job=~\"$job\", instance=~\"$instance\"} * 0 + 1\n  or max without (phase) (probe_icmp_duration_seconds{job=~\"$job\", instance=~\"$instance\"}) * 0 + 2\n  or probe_dns_query_succeeded{job=~\"$job\", instance=~\"$instance\"} * 0 + 3\n  or probe_success{job=~\"$job\", instance=~\"$instance\"} * 0 + 9,\n  \"probe_key\", \"|\", \"job\", \"instance\", \"host\", \"probe\"\n))",
+                        "format": "table",
+                        "instant": true,
+                        "legendFormat": "__auto",
+                        "range": false
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "J",
                     "hidden": false
                   }
                 }
@@ -304,22 +354,24 @@
                         "Time 8": true,
                         "Time 9": true,
                         "Value #F": true,
-                        "probe_key": true
+                        "probe_key": true,
+                        "Time 10": true
                       },
                       "includeByName": {},
                       "indexByName": {
-                        "Value #A": 3,
-                        "Value #B": 4,
-                        "Value #C": 9,
-                        "Value #D": 10,
-                        "Value #E": 11,
-                        "Value #G": 6,
-                        "Value #H": 7,
-                        "Value #I": 8,
-                        "host": 1,
                         "instance": 0,
-                        "probe": 2,
-                        "version": 5
+                        "host": 1,
+                        "Value #J": 2,
+                        "probe": 3,
+                        "Value #A": 4,
+                        "Value #B": 5,
+                        "version": 6,
+                        "Value #G": 7,
+                        "Value #H": 8,
+                        "Value #I": 9,
+                        "Value #C": 10,
+                        "Value #D": 11,
+                        "Value #E": 12
                       },
                       "renameByName": {
                         "Value #A": "Status",
@@ -333,7 +385,8 @@
                         "host": "Prober",
                         "instance": "Instance",
                         "probe": "Probe",
-                        "version": "TLS"
+                        "version": "TLS",
+                        "Value #J": "Type"
                       }
                     }
                   }
@@ -694,7 +747,7 @@
                   {
                     "matcher": {
                       "id": "byRegexp",
-                      "options": "^(Probe|Status|Code|TLS|Cert|Duration|DNS|24h|7d|30d)$"
+                      "options": "^(Type|Probe|Status|Code|TLS|Cert|Duration|DNS|24h|7d|30d)$"
                     },
                     "properties": [
                       {
@@ -746,6 +799,48 @@
                         "value": true
                       }
                     ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Type"
+                    },
+                    "properties": [
+                      {
+                        "id": "mappings",
+                        "value": [
+                          {
+                            "type": "value",
+                            "options": {
+                              "1": {
+                                "text": "HTTP",
+                                "index": 0
+                              },
+                              "2": {
+                                "text": "ICMP",
+                                "index": 1
+                              },
+                              "3": {
+                                "text": "DNS",
+                                "index": 2
+                              },
+                              "9": {
+                                "text": "Other",
+                                "index": 3
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "custom.align",
+                        "value": "center"
+                      },
+                      {
+                        "id": "custom.filterable",
+                        "value": true
+                      }
+                    ]
                   }
                 ]
               }
@@ -758,7 +853,7 @@
         "spec": {
           "id": 11,
           "title": "Probe duration",
-          "description": "Whole probe, including DNS, connect and TLS, for successful direct probes. Failures and their timeouts are on the Timeline tab.",
+          "description": "Whole probe, including DNS, connect and TLS, for successful HTTP probes without a `probe` label. Failures and their timeouts are on the Timeline tab.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -771,9 +866,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance, host, probe) (\n  probe_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\n  and on (instance, host, probe) (probe_success{job=~\"$job\", instance=~\"$instance\", probe=\"\"} == 1)\n)",
+                        "expr": "max by (job, instance, host) (\n  probe_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\n  and probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\n  and probe_http_status_code{job=~\"$job\", instance=~\"$instance\"}\n)",
                         "legendFormat": "{{instance}} · {{host}}",
                         "range": true
                       },
@@ -794,7 +892,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.1.2",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "annotations": {
@@ -806,11 +904,10 @@
                   "displayMode": "table",
                   "enableFacetedFilter": false,
                   "overflow": "ellipsis",
-                  "placement": "right",
+                  "placement": "bottom",
                   "showLegend": true,
                   "sortBy": "Mean",
-                  "sortDesc": true,
-                  "width": 560
+                  "sortDesc": true
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -880,7 +977,7 @@
         "spec": {
           "id": 12,
           "title": "DNS lookup duration",
-          "description": "Successful direct probes. DNS time also counts towards probe duration.",
+          "description": "Successful HTTP probes without a `probe` label. DNS time also counts towards probe duration.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -893,9 +990,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance, host, probe) (\n  probe_dns_lookup_time_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\n  and on (instance, host, probe) (probe_success{job=~\"$job\", instance=~\"$instance\", probe=\"\"} == 1)\n)",
+                        "expr": "max by (job, instance, host) (\n  probe_dns_lookup_time_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\n  and probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\n  and probe_http_status_code{job=~\"$job\", instance=~\"$instance\"}\n)",
                         "legendFormat": "{{instance}} · {{host}}",
                         "range": true
                       },
@@ -916,7 +1016,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.1.2",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "annotations": {
@@ -928,11 +1028,10 @@
                   "displayMode": "table",
                   "enableFacetedFilter": false,
                   "overflow": "ellipsis",
-                  "placement": "right",
+                  "placement": "bottom",
                   "showLegend": true,
                   "sortBy": "Mean",
-                  "sortDesc": true,
-                  "width": 560
+                  "sortDesc": true
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -1002,7 +1101,7 @@
         "spec": {
           "id": 13,
           "title": "",
-          "description": "Share of probe time per phase, averaged over the range for successful probes; a target probed from several hosts is averaged across probers. Hover a bar for the seconds.",
+          "description": "Share of HTTP probe time per phase for the 35 targets with the longest successful probes, slowest first.\n- Averaged over the range for successful probes; a target probed from several hosts is averaged across probers.\n- Narrow `Instance` to see other targets.\n- Hover a bar for the seconds.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1015,8 +1114,11 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
-                        "expr": "avg by (instance, phase) (\n  avg_over_time((\n    probe_http_duration_seconds{job=~\"$job\", instance=~\"$instance\"}\n    and on (instance, host, probe) (probe_success{job=~\"$job\", instance=~\"$instance\"} == 1)\n  )[$__range:])\n)",
+                        "expr": "avg by (instance, phase) (\n  avg_over_time((\n    probe_http_duration_seconds{job=~\"$job\", instance=~\"$instance\"}\n    and ignoring (phase) probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\n  )[$__range:])\n)",
                         "format": "table",
                         "instant": true
                       },
@@ -1045,9 +1147,50 @@
                 },
                 {
                   "kind": "Transformation",
+                  "group": "calculateField",
+                  "spec": {
+                    "options": {
+                      "alias": "Total",
+                      "mode": "reduceRow",
+                      "reduce": {
+                        "reducer": "sum"
+                      },
+                      "replaceFields": false
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "sortBy",
+                  "spec": {
+                    "options": {
+                      "fields": {},
+                      "sort": [
+                        {
+                          "desc": true,
+                          "field": "Total"
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
+                  "group": "limit",
+                  "spec": {
+                    "options": {
+                      "limitField": 35
+                    }
+                  }
+                },
+                {
+                  "kind": "Transformation",
                   "group": "organize",
                   "spec": {
                     "options": {
+                      "excludeByName": {
+                        "Total": true
+                      },
                       "indexByName": {
                         "connect": 2,
                         "instance\\phase": 0,
@@ -1069,9 +1212,10 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "barchart",
-            "version": "13.1.2",
+            "version": "13.3.0",
             "spec": {
               "options": {
+                "barRadius": 0,
                 "barWidth": 0.8,
                 "fullHighlight": false,
                 "groupWidth": 0.7,
@@ -1096,10 +1240,27 @@
               "fieldConfig": {
                 "defaults": {
                   "unit": "s",
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      },
+                      {
+                        "value": 80,
+                        "color": "red"
+                      }
+                    ]
+                  },
                   "color": {
                     "mode": "fixed"
                   },
                   "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
                     "axisPlacement": "auto",
                     "fillOpacity": 90,
                     "gradientMode": "none",
@@ -1108,7 +1269,13 @@
                       "tooltip": false,
                       "viz": false
                     },
-                    "lineWidth": 0
+                    "lineWidth": 0,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
                   }
                 },
                 "overrides": [
@@ -1227,9 +1394,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "max by (instance, host, probe) (\n  probe_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe!=\"\"}\n  and on (instance, host, probe) (probe_success{job=~\"$job\", instance=~\"$instance\", probe!=\"\"} == 1)\n)",
+                        "expr": "max by (job, instance, host, probe) (\n  probe_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe!=\"\"}\n  and probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\n)",
                         "legendFormat": "{{probe}} · {{host}}",
                         "range": true
                       },
@@ -1250,7 +1420,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.1.2",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "annotations": {
@@ -1262,11 +1432,10 @@
                   "displayMode": "table",
                   "enableFacetedFilter": false,
                   "overflow": "ellipsis",
-                  "placement": "right",
+                  "placement": "bottom",
                   "showLegend": true,
                   "sortBy": "Mean",
-                  "sortDesc": true,
-                  "width": 560
+                  "sortDesc": true
                 },
                 "tooltip": {
                   "hideZeros": false,
@@ -1290,6 +1459,7 @@
                   "color": {
                     "mode": "palette-classic"
                   },
+                  "noValue": "No successful proxy checks",
                   "custom": {
                     "axisBorderShow": false,
                     "axisCenteredZero": false,
@@ -1335,8 +1505,8 @@
         "kind": "Panel",
         "spec": {
           "id": 15,
-          "title": "$instance",
-          "description": "Share of probe time per phase for successful probes, averaged within each bucket. Where a target is probed from several hosts, the phases are averaged across probers.",
+          "title": "$http_instance",
+          "description": "Share of HTTP probe time per phase for successful probes, averaged within each bucket. Where a target is probed from several hosts, the phases are averaged across probers.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1349,9 +1519,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "avg by (phase) (\n  avg_over_time((\n    probe_http_duration_seconds{job=~\"$job\", instance=~\"$instance\"}\n    and on (instance, host, probe) (probe_success{job=~\"$job\", instance=~\"$instance\"} == 1)\n  )[$__interval:])\n)",
+                        "expr": "avg by (phase) (\n  avg_over_time((\n    probe_http_duration_seconds{job=~\"$job\", instance=~\"$http_instance\"}\n    and ignoring (phase) probe_success{job=~\"$job\", instance=~\"$http_instance\"} == 1\n  )[$__interval:])\n)",
                         "legendFormat": "{{phase}}",
                         "range": true
                       },
@@ -1375,7 +1548,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "timeseries",
-            "version": "13.1.2",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "annotations": {
@@ -1549,9 +1722,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "sum by (instance, host, probe) (count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__interval] offset -$__interval) - sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__interval] offset -$__interval))\n* on (instance, host, probe) group_left (_sort)\ncount_values by (instance, host, probe) (\"_sort\", 1e6 - (sum by (instance, host, probe) (count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__range] @ end()) - sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__range] @ end())) > 0))",
+                        "expr": "sum by (job, instance, host) (count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__interval] offset -$__interval) - sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__interval] offset -$__interval))\n* on (job, instance, host) group_left (_sort)\ncount_values by (job, instance, host) (\"_sort\", 1e6 - (sum by (job, instance, host) (count_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__range] @ end()) - sum_over_time(probe_success{job=~\"$job\", instance=~\"$instance\"}[$__range] @ end())) > 0))",
                         "legendFormat": "{{instance}} · {{host}}",
                         "range": true
                       },
@@ -1574,7 +1750,7 @@
           "vizConfig": {
             "kind": "VizConfig",
             "group": "state-timeline",
-            "version": "13.1.2",
+            "version": "13.3.0",
             "spec": {
               "options": {
                 "alignValue": "left",
@@ -1674,6 +1850,9 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "expr": "count(probe_success{job=~\"$job\", instance=~\"$instance\"} == 0) or vector(0)",
@@ -1764,6 +1943,9 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "expr": "100 * avg(probe_success{job=~\"$job\", instance=~\"$instance\"})",
@@ -1844,7 +2026,7 @@
         "spec": {
           "id": 5,
           "title": "Avg duration",
-          "description": "Whole probe, including DNS, connect and TLS, for successful direct probes only.",
+          "description": "Whole probe, including DNS, connect and TLS, for successful HTTP probes without a `probe` label.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -1857,9 +2039,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "avg(\nprobe_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\nand on (instance, host)\n(probe_success{job=~\"$job\", instance=~\"$instance\", probe=\"\"} == 1)\n)",
+                        "expr": "avg(\nprobe_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\nand probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\nand probe_http_status_code{job=~\"$job\", instance=~\"$instance\"}\n)",
                         "legendFormat": "Duration",
                         "range": true
                       },
@@ -1949,6 +2134,9 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "expr": "count(probe_success{job=~\"$job\", instance=~\"$instance\"})",
@@ -2021,7 +2209,7 @@
         "spec": {
           "id": 7,
           "title": "Avg DNS lookup",
-          "description": "Successful direct probes only. DNS time also counts towards probe duration.",
+          "description": "Successful HTTP probes without a `probe` label. DNS time also counts towards probe duration.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -2034,9 +2222,12 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
-                        "expr": "avg(\nprobe_dns_lookup_time_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\nand on (instance, host)\n(probe_success{job=~\"$job\", instance=~\"$instance\", probe=\"\"} == 1)\n)",
+                        "expr": "avg(\nprobe_dns_lookup_time_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\"}\nand probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\nand probe_http_status_code{job=~\"$job\", instance=~\"$instance\"}\n)",
                         "legendFormat": "DNS",
                         "range": true
                       },
@@ -2126,6 +2317,9 @@
                       "kind": "DataQuery",
                       "group": "prometheus",
                       "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
                       "spec": {
                         "editorMode": "code",
                         "expr": "min((probe_ssl_earliest_cert_expiry{job=~\"$job\", instance=~\"$instance\", cert!=\"external\"} - time()) / 86400)",
@@ -2198,6 +2392,131 @@
                     "mode": "thresholds"
                   },
                   "noValue": "—"
+                },
+                "overrides": []
+              }
+            }
+          }
+        }
+      },
+      "panel-17": {
+        "kind": "Panel",
+        "spec": {
+          "id": 17,
+          "title": "ICMP round trip",
+          "description": "Echo request to reply, for successful ICMP probes without a `probe` label.",
+          "links": [],
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "prometheus",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${ds_prometheus}"
+                      },
+                      "spec": {
+                        "editorMode": "code",
+                        "expr": "max by (job, instance, host) (\n  probe_icmp_duration_seconds{job=~\"$job\", instance=~\"$instance\", probe=\"\", phase=\"rtt\"}\n  and ignoring (phase) probe_success{job=~\"$job\", instance=~\"$instance\"} == 1\n)",
+                        "legendFormat": "{{instance}} · {{host}}",
+                        "range": true
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "prometheus-1",
+                        "grafana.app/export-datasource-name": "Mimir Linux"
+                      }
+                    },
+                    "refId": "A",
+                    "hidden": false
+                  }
+                }
+              ],
+              "transformations": [],
+              "queryOptions": {}
+            }
+          },
+          "vizConfig": {
+            "kind": "VizConfig",
+            "group": "timeseries",
+            "version": "13.3.0",
+            "spec": {
+              "options": {
+                "annotations": {
+                  "clustering": -1,
+                  "multiLane": false
+                },
+                "legend": {
+                  "calcs": ["mean", "max"],
+                  "displayMode": "table",
+                  "enableFacetedFilter": false,
+                  "overflow": "ellipsis",
+                  "placement": "bottom",
+                  "showLegend": true,
+                  "sortBy": "Mean",
+                  "sortDesc": true
+                },
+                "tooltip": {
+                  "hideZeros": false,
+                  "mode": "multi",
+                  "sort": "desc"
+                }
+              },
+              "fieldConfig": {
+                "defaults": {
+                  "unit": "s",
+                  "min": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "value": 0,
+                        "color": "green"
+                      }
+                    ]
+                  },
+                  "color": {
+                    "mode": "palette-classic"
+                  },
+                  "noValue": "No successful ICMP probes",
+                  "custom": {
+                    "axisBorderShow": false,
+                    "axisCenteredZero": false,
+                    "axisColorMode": "text",
+                    "axisLabel": "",
+                    "axisPlacement": "auto",
+                    "barAlignment": 0,
+                    "barWidthFactor": 0.6,
+                    "drawStyle": "line",
+                    "fillOpacity": 0,
+                    "gradientMode": "none",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    },
+                    "insertNulls": false,
+                    "lineInterpolation": "linear",
+                    "lineWidth": 1,
+                    "pointSize": 5,
+                    "scaleDistribution": {
+                      "type": "linear"
+                    },
+                    "showPoints": "never",
+                    "showValues": false,
+                    "spanNulls": false,
+                    "stacking": {
+                      "group": "A",
+                      "mode": "none"
+                    },
+                    "thresholdsStyle": {
+                      "mode": "off"
+                    }
+                  }
                 },
                 "overrides": []
               }
@@ -2353,8 +2672,8 @@
                       "spec": {
                         "x": 0,
                         "y": 0,
-                        "width": 24,
-                        "height": 8,
+                        "width": 12,
+                        "height": 12,
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-11"
@@ -2364,10 +2683,10 @@
                     {
                       "kind": "GridLayoutItem",
                       "spec": {
-                        "x": 0,
-                        "y": 8,
-                        "width": 24,
-                        "height": 8,
+                        "x": 12,
+                        "y": 0,
+                        "width": 12,
+                        "height": 12,
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-12"
@@ -2378,12 +2697,25 @@
                       "kind": "GridLayoutItem",
                       "spec": {
                         "x": 0,
-                        "y": 16,
-                        "width": 24,
-                        "height": 8,
+                        "y": 12,
+                        "width": 12,
+                        "height": 12,
                         "element": {
                           "kind": "ElementReference",
                           "name": "panel-14"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "GridLayoutItem",
+                      "spec": {
+                        "x": 12,
+                        "y": 12,
+                        "width": 12,
+                        "height": 12,
+                        "element": {
+                          "kind": "ElementReference",
+                          "name": "panel-17"
                         }
                       }
                     }
@@ -2439,7 +2771,7 @@
                         },
                         "repeat": {
                           "mode": "variable",
-                          "value": "instance",
+                          "value": "http_instance",
                           "direction": "h",
                           "maxPerRow": 2
                         }
@@ -2479,6 +2811,26 @@
     "title": "Blackbox",
     "variables": [
       {
+        "kind": "DatasourceVariable",
+        "spec": {
+          "name": "ds_prometheus",
+          "pluginId": "prometheus",
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "options": [],
+          "multi": false,
+          "includeAll": false,
+          "label": "Datasource",
+          "hide": "dontHide",
+          "skipUrlSync": false,
+          "allowCustomValue": true
+        }
+      },
+      {
         "kind": "QueryVariable",
         "spec": {
           "name": "job",
@@ -2494,6 +2846,9 @@
             "kind": "DataQuery",
             "group": "prometheus",
             "version": "v0",
+            "datasource": {
+              "name": "${ds_prometheus}"
+            },
             "spec": {
               "qryType": 1,
               "query": "label_values(probe_success,job)",
@@ -2531,6 +2886,9 @@
             "kind": "DataQuery",
             "group": "prometheus",
             "version": "v0",
+            "datasource": {
+              "name": "${ds_prometheus}"
+            },
             "spec": {
               "qryType": 1,
               "query": "label_values(probe_success{job=~\"$job\"},instance)",
@@ -2545,6 +2903,46 @@
           "regexApplyTo": "value",
           "sort": "alphabeticalAsc",
           "definition": "label_values(probe_success{job=~\"$job\"},instance)",
+          "options": [],
+          "multi": true,
+          "includeAll": true,
+          "allValue": ".+",
+          "allowCustomValue": true
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "name": "http_instance",
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "label": "HTTP instance",
+          "hide": "hideVariable",
+          "refresh": "onTimeRangeChanged",
+          "skipUrlSync": false,
+          "query": {
+            "kind": "DataQuery",
+            "group": "prometheus",
+            "version": "v0",
+            "datasource": {
+              "name": "${ds_prometheus}"
+            },
+            "spec": {
+              "qryType": 1,
+              "query": "label_values(probe_http_duration_seconds{job=~\"$job\", instance=~\"$instance\"},instance)",
+              "refId": "PrometheusVariableQueryEditor-VariableQuery"
+            },
+            "labels": {
+              "grafana.app/export-label": "prometheus-1",
+              "grafana.app/export-datasource-name": "Mimir Linux"
+            }
+          },
+          "regex": "",
+          "regexApplyTo": "value",
+          "sort": "alphabeticalAsc",
+          "definition": "label_values(probe_http_duration_seconds{job=~\"$job\", instance=~\"$instance\"},instance)",
           "options": [],
           "multi": true,
           "includeAll": true,
